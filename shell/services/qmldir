@@ -1,0 +1,3 @@
+singleton ShellState 1.0 ShellState.qml
+singleton NotifStore 1.0 NotifStore.qml
+singleton SystemStats 1.0 SystemStats.qml
