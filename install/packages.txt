@@ -1,0 +1,61 @@
+# Project Zere base packages (official / CachyOS repos). One package per line.
+
+# Compositor and session
+hyprland
+uwsm
+hypridle
+hyprpolkitagent
+xdg-desktop-portal-hyprland
+xdg-desktop-portal-gtk
+
+# Shell
+quickshell
+qt6-wayland
+qt6-declarative
+qt6-svg
+qt6-imageformats
+plasma-integration
+breeze
+matugen
+
+# Audio, network and Bluetooth
+pipewire
+pipewire-pulse
+wireplumber
+networkmanager
+bluez
+bluez-utils
+playerctl
+
+# Utilities (screenshots, clipboard, notifications)
+grim
+slurp
+wl-clipboard
+cliphist
+libnotify
+brightnessctl
+hyprpicker
+satty
+nm-connection-editor
+
+# Appearance
+ttf-jetbrains-mono-nerd
+papirus-icon-theme
+adw-gtk-theme
+
+# Tools
+ghostty
+dolphin
+kio-extras
+kdegraphics-thumbnailers
+ffmpegthumbs
+archlinux-xdg-menu
+git
+lua
+imagemagick
+inotify-tools
+wf-recorder
+hyprsunset
+pacman-contrib
+btop
+lm_sensors

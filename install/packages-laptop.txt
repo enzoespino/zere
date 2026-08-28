@@ -1,0 +1,4 @@
+# Extra packages for the laptop profile. One package per line.
+brightnessctl
+upower
+power-profiles-daemon
