@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Project Zere · clipboard history writer (called by `wl-paste --watch`).
+# Skips what password managers mark as secret (Bitwarden, KeePassXC, ... set the
+# x-kde-passwordManagerHint MIME type) so passwords never reach the history.
+if wl-paste --list-types 2>/dev/null | grep -qi 'x-kde-passwordManagerHint'; then
+  cat >/dev/null
+  exit 0
+fi
+exec cliphist store
