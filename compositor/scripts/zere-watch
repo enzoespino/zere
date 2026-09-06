@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Project Zere · hot reload of the compositor config.
+# Watches ~/.config/zere and the repo's compositor/ folder (the target of the
+# ~/.config/hypr symlink) and runs `hyprctl reload` (debounced) on changes.
+# Exits quietly when inotifywait (inotify-tools) is not installed.
+set -u
+
+command -v inotifywait >/dev/null 2>&1 || exit 0
+
+# One watcher per session.
+exec 9>"${XDG_RUNTIME_DIR:-$HOME/.cache}/zere-watch.lock"
+flock -n 9 || exit 0
+
+dirs=()
+[[ -d "$HOME/.config/zere" ]] && dirs+=("$HOME/.config/zere")
+if [[ -e "$HOME/.config/hypr" ]]; then
+  dirs+=("$(readlink -f "$HOME/.config/hypr")")
+fi
+(( ${#dirs[@]} )) || exit 0
+
+inotifywait -m -r -q --exclude "(^|/)\.git(/|$)" -e close_write,moved_to --format '%w%f' "${dirs[@]}" 2>/dev/null |
+while read -r file; do
+  case "$file" in
+    *.lua|*.conf) ;;
+    *) continue ;;
+  esac
+  # Debounce: swallow further events for 2 seconds, then reload once.
+  while read -r -t 2 _; do :; done
+  # At most one reload every 5 seconds (avoids reload storms).
+  now=$(date +%s)
+  # A change inside that window is delayed, never dropped.
+  if (( now - ${last:-0} < 5 )); then
+    sleep $(( 5 - (now - ${last:-0}) ))
+    now=$(date +%s)
+  fi
+  last=$now
+  echo "$(date '+%F %T') reload ($file)" >> "${XDG_STATE_HOME:-$HOME/.local/state}/zere/reloads.log" 2>/dev/null
+  hyprctl reload >/dev/null 2>&1 || true
+done

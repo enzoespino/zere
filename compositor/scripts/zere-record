@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Screen recording for Project Zere (toggle: run again to stop).
+#   zere-record region   record a region chosen with slurp
+#   zere-record full     record the focused output
+set -uo pipefail
+
+mode="${1:-region}"
+dir="${ZERE_RECORDING_DIR:-$HOME/Videos/Recordings}"
+state="${XDG_RUNTIME_DIR:-$HOME/.cache}/zere-record.file"
+
+notify() { notify-send -a "Zere" -i media-record "$@" || true; }
+
+# Already recording: stop it.
+if pgrep -u "$(id -u)" -x wf-recorder >/dev/null; then
+  pkill -INT -x wf-recorder
+  file="$(cat "$state" 2>/dev/null || true)"
+  notify "Recording stopped" "Saved ${file:-the recording}"
+  exit 0
+fi
+
+command -v wf-recorder >/dev/null || { notify "wf-recorder is not installed"; exit 1; }
+
+mkdir -p "$dir"
+file="$dir/zere-$(date +%Y%m%d-%H%M%S).mp4"
+echo "$file" > "$state"
+
+case "$mode" in
+  region)
+    geo="$(slurp)" || exit 0
+    notify "Recording started" "Press the shortcut again to stop"
+    exec wf-recorder -g "$geo" -f "$file"
+    ;;
+  full)
+    notify "Recording started" "Press the shortcut again to stop"
+    exec wf-recorder -f "$file"
+    ;;
+  *)
+    echo "usage: zere-record region|full" >&2
+    exit 2
+    ;;
+esac

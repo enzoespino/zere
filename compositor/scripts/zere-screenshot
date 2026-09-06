@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# Screenshots for Project Zere.
+#   zere-screenshot region-clip   region -> clipboard
+#   zere-screenshot region-file   region -> file (and clipboard)
+#   zere-screenshot full-file     full screen -> file (and clipboard)
+#   zere-screenshot region-edit   region -> annotate with satty (saves to file / clipboard)
+set -euo pipefail
+
+mode="${1:-region-clip}"
+dir="${ZERE_SCREENSHOT_DIR:-$HOME/Pictures/Screenshots}"
+mkdir -p "$dir"
+file="$dir/$(date +%Y-%m-%d_%H-%M-%S).png"
+
+notify() { notify-send -a "Zere" -i camera-photo "$@" || true; }
+
+case "$mode" in
+  region-clip)
+    geo="$(slurp)" || exit 0
+    grim -g "$geo" - | wl-copy --type image/png
+    notify "Screenshot copied" "Region copied to the clipboard"
+    ;;
+  region-file)
+    geo="$(slurp)" || exit 0
+    grim -g "$geo" "$file"
+    wl-copy --type image/png < "$file"
+    notify "Screenshot saved" "$file"
+    ;;
+  region-edit)
+    geo="$(slurp)" || exit 0
+    if command -v satty >/dev/null 2>&1; then
+      grim -g "$geo" - | satty --filename - --output-filename "$file" --copy-command wl-copy --early-exit
+    else
+      grim -g "$geo" "$file"
+      wl-copy --type image/png < "$file"
+      notify "satty is not installed" "Saved without the editor: $file"
+    fi
+    ;;
+  full-file)
+    grim "$file"
+    wl-copy --type image/png < "$file"
+    notify "Screenshot saved" "$file"
+    ;;
+  *)
+    echo "Usage: $0 region-clip|region-file|region-edit|full-file" >&2
+    exit 2
+    ;;
+esac

@@ -1,0 +1,29 @@
+#!/usr/bin/env bash
+# Project Zere · calls the shell over IPC (used by the keybinds).
+#   zere-ipc <target> <function> [args...]
+# Why a wrapper: a bare `quickshell ipc call` fails silently when the shell is
+# not running or an old instance answers. Here every failure is logged to
+# ~/.local/state/zere/ipc.log (see `zere diag`) and, when no shell is running
+# at all, it is started and the call retried once.
+set -u
+export PATH="$HOME/.local/bin:$PATH"
+
+log="${XDG_STATE_HOME:-$HOME/.local/state}/zere/ipc.log"
+mkdir -p "$(dirname "$log")" 2>/dev/null
+# Keep the log small.
+[[ -f "$log" ]] && (( $(stat -c %s "$log" 2>/dev/null || echo 0) > 100000 )) && tail -n 200 "$log" > "$log.tmp" && mv "$log.tmp" "$log"
+
+if quickshell -c zere ipc call "$@" 2>>"$log"; then
+  exit 0
+fi
+echo "$(date '+%F %T') FAILED: $*" >> "$log"
+
+if ! pgrep -u "$(id -u)" -x quickshell >/dev/null 2>&1; then
+  echo "$(date '+%F %T') no quickshell running: starting it" >> "$log"
+  (uwsm app -- sh -c 'PATH="$HOME/.local/bin:$PATH" exec quickshell -c zere' >/dev/null 2>&1 || quickshell -c zere -d >/dev/null 2>&1) &
+  for _ in 1 2 3 4 5 6 7 8; do
+    sleep 0.5
+    quickshell -c zere ipc call "$@" 2>>"$log" && exit 0
+  done
+fi
+exit 1
