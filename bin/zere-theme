@@ -1,0 +1,551 @@
+#!/usr/bin/env python3
+"""Project Zere · theme engine.
+
+Fixed neutral gray palettes (dark and light); only the ACCENT changes (hue from
+the wallpaper via matugen, or set by hand) using fixed OKLCH lightness/chroma.
+Five materials: frostedLight, frosted, frostedDeep, paperLight, paper.
+
+  zere-theme apply   regenerate everything from state.json + the wallpaper color
+  zere-theme show    print the palette (for apps with their own color settings)
+
+Writes ~/.local/state/zere/theme.json (shell) and theme.lua (Hyprland), then
+themes Ghostty, GTK 3/4 (Dolphin/Qt, libadwaita), the folder icons, and Vesktop /
+Vencord. Nothing outside $HOME is touched.
+"""
+import glob
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+
+HOME = os.path.expanduser("~")
+STATE = os.path.join(os.environ.get("XDG_STATE_HOME", HOME + "/.local/state"), "zere")
+CONFIG = os.environ.get("XDG_CONFIG_HOME", HOME + "/.config")
+DATA = os.environ.get("XDG_DATA_HOME", HOME + "/.local/share")
+
+# Fixed neutral grays (OKLCH chroma 0.004), two sets. They never change with the wallpaper.
+GRAYS = {
+    "dark": {"s0": "#050607", "s1": "#0d0e10", "s2": "#161719", "s3": "#202224", "s4": "#2c2e30", "line": "#37383a",
+             "hi": "#edeef0", "mid": "#b9bbbd", "low": "#8d8f92", "err": "#f98f87", "errFill": "#4f1a18"},
+    "light": {"s0": "#f2f4f6", "s1": "#e9ebee", "s2": "#dfe1e4", "s3": "#d2d4d7", "s4": "#c5c7ca", "line": "#bcbec0",
+              "hi": "#151618", "mid": "#414244", "low": "#626365", "err": "#9b1e22", "errFill": "#fed2cd"},
+}
+
+# Accent tokens: fixed (L, C) per mode; only the hue (and a 0.4..1 chroma factor k) come from the wallpaper.
+ACCENT = {
+    "dark": {"acc": (0.33, 0.075), "accHi": (0.40, 0.090), "accEdge": (0.55, 0.110), "accInk": (0.84, 0.085)},
+    "light": {"acc": (0.87, 0.060), "accHi": (0.82, 0.080), "accEdge": (0.62, 0.120), "accInk": (0.36, 0.110)},
+}
+
+# Materials. fill/border are (hex or gray token, alpha). blur=None means no blur (paper).
+# Blur: Hyprland's radius grows like size * 2^passes. Keep size small (6-8) with 3 passes: a big
+# size with few passes shows blocks (looks pixelated) and costs more.
+# sel = how a selected element looks: (fill token, fill alpha, border token, border alpha).
+STYLES = {
+    # Fixed values (tuned by hand): opacity = fill alpha, blur = Hyprland size.
+    "frostedLight": {"mode": "light", "fill": ("#fafafa", 0.50), "border": ("#ffffff", 0.70), "rounding": 16,
+                     "blur": {"size": 5, "passes": 3, "vibrancy": 0.3, "noise": 0.008, "contrast": 1.0, "brightness": 1.0},
+                     "terminal_opacity": 0.88, "app_opacity": 0.86, "sel": ("acc", 0.85, "accEdge", 0.60)},
+    "glass": {"mode": "dark", "fill": ("#ffffff", 0.10), "border": ("#ffffff", 0.12), "rounding": 16,
+              "blur": {"size": 2, "passes": 3, "vibrancy": 0.2, "noise": 0.008, "contrast": 1.0, "brightness": 1.0},
+              "terminal_opacity": 0.85, "app_opacity": 0.84, "sel": ("accInk", 0.16, "accInk", 0.50)},
+    "frostedDeep": {"mode": "dark", "fill": ("s2", 0.70), "border": ("#ffffff", 0.07), "rounding": 16,
+                    "blur": {"size": 5, "passes": 3, "vibrancy": 0.15, "noise": 0.008, "contrast": 1.0, "brightness": 1.0},
+                    "terminal_opacity": 0.92, "app_opacity": 0.80, "sel": ("acc", 0.90, "accEdge", 0.70), "white_text": True},
+    "paperLight": {"mode": "light", "fill": ("s2", 1.0), "border": ("line", 1.0), "rounding": 12, "blur": None,
+                   "terminal_opacity": 1.0, "app_opacity": 1.0, "sel": ("acc", 1.0, "accEdge", 1.0)},
+    "paper": {"mode": "dark", "fill": ("s2", 1.0), "border": ("line", 1.0), "rounding": 12, "blur": None,
+              "terminal_opacity": 1.0, "app_opacity": 1.0, "sel": ("acc", 1.0, "accEdge", 1.0), "white_text": True},
+}
+DEFAULT_STYLE = "glass"
+FALLBACK_SOURCE = "#7c6ff0"
+
+# Papirus folder colors by OKLCH hue (degrees; yellow is ~100 here, not 60).
+ICON_REV = 2   # recipe version of the generated folder icons
+FOLDER_HUES = [("red", 29), ("deeporange", 45), ("orange", 65), ("yellow", 100), ("green", 145), ("teal", 180),
+               ("cyan", 205), ("blue", 255), ("indigo", 275), ("violet", 300), ("magenta", 335), ("pink", 358)]
+
+
+def read(path, default=""):
+    try:
+        with open(path) as f:
+            return f.read()
+    except OSError:
+        return default
+
+
+def write(path, text, mode=0o644):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    tmp = path + ".tmp"
+    with open(tmp, "w") as f:
+        f.write(text)
+    os.chmod(tmp, mode)
+    os.replace(tmp, path)
+
+
+def hex_to_rgb(h):
+    h = h.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def rgb_to_hex(r, g, b):
+    return "#%02x%02x%02x" % tuple(max(0, min(255, round(c * 255))) for c in (r, g, b))
+
+
+def _lin(c):
+    return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+
+def _gam(c):
+    c = max(0.0, c)
+    return 12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055
+
+
+def srgb_to_oklch(hexcol):
+    r, g, b = (_lin(c) for c in hex_to_rgb(hexcol))
+    lc = (0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b) ** (1 / 3)
+    m = (0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b) ** (1 / 3)
+    s_ = (0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b) ** (1 / 3)
+    L = 0.2104542553 * lc + 0.7936177850 * m - 0.0040720468 * s_
+    a = 1.9779984951 * lc - 2.4285922050 * m + 0.4505937099 * s_
+    bb = 0.0259040371 * lc + 0.7827717662 * m - 0.8086757660 * s_
+    return L, math.hypot(a, bb), math.degrees(math.atan2(bb, a)) % 360
+
+
+def _oklch_rgb(L, C, h):
+    a, b = C * math.cos(math.radians(h)), C * math.sin(math.radians(h))
+    lc = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3
+    m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3
+    s_ = (L - 0.0894841775 * a - 1.2914855480 * b) ** 3
+    return (4.0767416621 * lc - 3.3077115913 * m + 0.2309699292 * s_,
+            -1.2684380046 * lc + 2.6097574011 * m - 0.3413193965 * s_,
+            -0.0041960863 * lc - 0.7034186147 * m + 1.7076147010 * s_)
+
+
+def oklch_to_hex(L, C, h):
+    """OKLCH -> #rrggbb; if outside sRGB, chroma is reduced until it fits."""
+    lo, hi = 0.0, C
+    rgb = _oklch_rgb(L, C, h)
+    if not all(-0.0005 <= c <= 1.0005 for c in rgb):
+        for _ in range(24):
+            mid = (lo + hi) / 2
+            if all(-0.0005 <= c <= 1.0005 for c in _oklch_rgb(L, mid, h)):
+                lo = mid
+            else:
+                hi = mid
+        rgb = _oklch_rgb(L, lo, h)
+    return rgb_to_hex(*(_gam(c) for c in rgb))
+
+
+def accent_tokens(mode, hue, k):
+    return {name: oklch_to_hex(L, C * k, hue) for name, (L, C) in ACCENT[mode].items()}
+
+
+def load_state():
+    try:
+        d = json.loads(read(os.path.join(STATE, "state.json"), "{}"))
+        return d if isinstance(d, dict) else {}
+    except ValueError:
+        return {}
+
+
+def valid_hex(v):
+    return isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v) is not None
+
+
+def build():
+    st = load_state()
+    # The shell passes what the user just chose in the environment: state.json is
+    # written asynchronously and may still hold the previous value (that made every
+    # style / accent change need two clicks).
+    if os.environ.get("ZERE_STYLE") in STYLES:
+        st["style"] = os.environ["ZERE_STYLE"]
+    if "ZERE_ACCENT" in os.environ:
+        st["accent"] = os.environ["ZERE_ACCENT"]
+    if "ZERE_ACCENT_NONE" in os.environ:
+        st["accent_none"] = os.environ["ZERE_ACCENT_NONE"] == "1"
+    for env, key in (("ZERE_BLUR_SIZE", "blur_size"), ("ZERE_GLASS_ALPHA", "glass_alpha")):
+        if env in os.environ:
+            st[key] = os.environ[env]
+    default = "paper" if os.environ.get("ZERE_PROFILE") == "vm" else DEFAULT_STYLE
+    if st.get("style") == "frosted":   # old name
+        st["style"] = "glass"
+    style = st.get("style") if st.get("style") in STYLES else default
+    spec = STYLES[style]
+    mode = spec["mode"]
+    src = st.get("accent") if valid_hex(st.get("accent")) else read(os.path.join(STATE, "source.txt")).strip()
+    if not valid_hex(src):
+        src = FALLBACK_SOURCE
+    _L, C, hue = srgb_to_oklch(src)
+    # k: how colorful the wallpaper is (almost gray -> 0.4: the accent fades, no invented color).
+    k = 1.0 if valid_hex(st.get("accent")) else max(0.4, min(1.0, C / 0.13))
+    if st.get("accent_none") is True:
+        k = 0.0
+    grays = dict(GRAYS[mode])
+    if spec.get("white_text"):
+        # frostedDeep: pure white text/icons for legibility over the blur.
+        grays.update({"hi": "#ffffff", "mid": "#f2f2f2", "low": "#d6d6d6"})
+    acc = accent_tokens(mode, hue, k)
+    tok = {**grays, **acc}
+
+    def col(name):
+        return tok.get(name, name)
+
+    selfill, selfill_a, selborder, selborder_a = spec["sel"]
+    t = {"style": style, "mode": mode, "source": src, "hue": hue, "k": k, **grays, **acc,
+         # legacy names used by the shell
+         "accentInk": acc["accInk"], "accentEdge": acc["accEdge"], "accent": acc["accEdge"], "accentHover": acc["accHi"], "accentDim": acc["acc"],
+         "panelFill": col(spec["fill"][0]), "panelAlpha": spec["fill"][1],
+         "panelBorderColor": col(spec["border"][0]), "panelBorderAlpha": spec["border"][1],
+         "selectFill": col(selfill), "selectFillAlpha": selfill_a,
+         "selectBorder": col(selborder), "selectBorderAlpha": selborder_a,
+         "rounding": spec["rounding"], "blur": spec["blur"], "terminalOpacity": spec["terminal_opacity"], "appOpacity": spec["app_opacity"],
+         # names the older writers below use
+         "base": grays["s1"], "surface": grays["s2"], "surfaceVariant": grays["s3"], "surfaceHigh": grays["s4"],
+         "onSurface": grays["hi"], "onSurfaceVariant": grays["mid"], "outline": grays["line"],
+         "onAccent": "#ffffff" if mode == "dark" else "#ffffff"}
+    # Blur/opacity are fixed per material (see STYLES); no live overrides.
+    return t
+
+
+def rgba(h, a="ff"):
+    return "rgba(%s%s)" % (h.lstrip("#"), a)
+
+
+def write_shell_and_compositor(t):
+    write(os.path.join(STATE, "theme.json"), json.dumps(t, indent=2))
+    blur = t["blur"]
+    lines = [
+        "-- Generated by zere-theme. Do not edit.",
+        "return {",
+        '  style = "%s",' % t["style"],
+        '  accent = "%s",' % t["accent"],
+        '  border_active = "%s",' % rgba(t["accent"]),
+        '  border_inactive = "%s",' % rgba(t["line"]),
+        "  rounding = %d," % t["rounding"],
+        "  app_opacity = %s," % t["appOpacity"],
+        "  blur_enabled = %s," % ("true" if blur else "false"),
+    ]
+    if blur:
+        lines.append("  blur = { size = %d, passes = %d, vibrancy = %s, noise = %s, contrast = %s, brightness = %s }," % (
+            blur["size"], blur["passes"], blur["vibrancy"], blur["noise"], blur["contrast"], blur["brightness"]))
+    lines.append("}")
+    write(os.path.join(STATE, "theme.lua"), "\n".join(lines) + "\n")
+
+
+def ghostty(t):
+    cfg_dir = os.path.join(CONFIG, "ghostty")
+    if t["mode"] == "dark":
+        pal = [t["s2"], "#e06c6c", "#8fbf7f", "#d9b36c", "#6c9bd9", "#b48ad9", "#6cc0c0", "#cfd1d6",
+               "#4a4d55", "#ff8a8a", "#a9d99a", "#efca86", "#86b4f0", "#cba3ef", "#86d6d6", "#ffffff"]
+    else:
+        pal = [t["hi"], "#b3302f", "#3d7a2e", "#8a6212", "#2c63a8", "#7a4aa6", "#1f7a7a", "#dfe1e4",
+               "#626365", "#c9423f", "#4f9040", "#a67a1e", "#3d78c2", "#9060bf", "#2f9494", "#ffffff"]
+    body = ["# Generated by zere-theme (style: %s). Do not edit." % t["style"],
+            "background = %s" % t["surface"].lstrip("#"),
+            "foreground = %s" % t["onSurface"].lstrip("#"),
+            "cursor-color = %s" % t["accentInk"].lstrip("#"),
+            "cursor-text = %s" % t["surface"].lstrip("#"),
+            "selection-background = %s" % t["acc"].lstrip("#"),
+            "selection-foreground = %s" % t["accentInk"].lstrip("#"),
+            "split-divider-color = %s" % t["line"].lstrip("#"),
+            "unfocused-split-opacity = 0.85",
+            "background-opacity = %s" % t["terminalOpacity"],
+            # Hyprland draws the rounded corners and the border: the app must not
+            # draw its own (that leaves a gap between the colored border and the window).
+            "window-decoration = none",
+            "gtk-titlebar = false",
+            "window-padding-x = 8",
+            "window-padding-y = 6"]
+    body += ["palette = %d=%s" % (i, c) for i, c in enumerate(pal)]
+    write(os.path.join(cfg_dir, "zere-theme"), "\n".join(body) + "\n")
+    cfg = os.path.join(cfg_dir, "config")
+    text = read(cfg)
+    if "zere-theme" not in text:
+        write(cfg, (text.rstrip("\n") + "\n" if text else "") + "config-file = ?zere-theme\n")
+    subprocess.run(["pkill", "-USR2", "-x", "ghostty"], stderr=subprocess.DEVNULL, check=False)
+
+
+def gtk_css(t):
+    block_start, block_end = "/* >>> zere-theme */", "/* <<< zere-theme */"
+    c = t
+    gtk4 = """@define-color accent_bg_color %(acc)s;
+@define-color accent_color %(accentInk)s;
+@define-color accent_fg_color %(accentInk)s;
+@define-color window_bg_color %(surface)s;
+@define-color window_fg_color %(onSurface)s;
+@define-color view_bg_color %(base)s;
+@define-color view_fg_color %(onSurface)s;
+@define-color headerbar_bg_color %(surface)s;
+@define-color headerbar_fg_color %(onSurface)s;
+@define-color sidebar_bg_color %(surface)s;
+@define-color card_bg_color %(surfaceVariant)s;
+@define-color popover_bg_color %(surfaceVariant)s;
+@define-color dialog_bg_color %(surface)s;
+""" % c
+    gtk3 = """@define-color theme_selected_bg_color %(acc)s;
+@define-color theme_selected_fg_color %(accentInk)s;
+@define-color selected_bg_color %(acc)s;
+@define-color theme_bg_color %(surface)s;
+@define-color theme_base_color %(base)s;
+@define-color theme_fg_color %(onSurface)s;
+@define-color theme_text_color %(onSurface)s;
+@define-color borders %(line)s;
+""" % c
+    # Square, shadowless client-side windows: Hyprland rounds them and draws the
+    # border, so the colored border hugs the window with no gap.
+    square4 = """window, window.background, window.csd, headerbar, .window-frame { border-radius: 0; box-shadow: none; }
+"""
+    square3 = """decoration, window.csd decoration, .window-frame { border-radius: 0; box-shadow: none; margin: 0; }
+window, window.background { border-radius: 0; }
+"""
+    gtk4 += square4
+    gtk3 += square3
+    for sub, css in (("gtk-4.0", gtk4), ("gtk-3.0", gtk3 + gtk4)):
+        path = os.path.join(CONFIG, sub, "gtk.css")
+        old = read(path)
+        old = re.sub(re.escape(block_start) + r".*?" + re.escape(block_end) + r"\n?", "", old, flags=re.S)
+        write(path, old.rstrip("\n") + ("\n\n" if old.strip() else "") + block_start + "\n" + css + block_end + "\n")
+
+
+def _rgb(h):
+    h = h.lstrip("#")
+    return "%d,%d,%d" % (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
+
+
+def _set_ini(path, sections):
+    """Update only the given sections/keys of an INI file, keeping everything else."""
+    import configparser
+    cp = configparser.RawConfigParser(strict=False, interpolation=None)
+    cp.optionxform = str            # keys are case sensitive in KDE/qt6ct files
+    cp.read(path, encoding="utf-8")
+    for sec, kv in sections.items():
+        if not cp.has_section(sec):
+            cp.add_section(sec)
+        for k, v in kv.items():
+            cp.set(sec, k, v)
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as f:
+        cp.write(f, space_around_delimiters=False)
+
+
+def qt_theme(t):
+    """Qt 6 / KDE apps (Dolphin): a KDE color scheme from the same tokens. Apps read it through the
+    plasma-integration platform theme (QT_QPA_PLATFORMTHEME=kde), the way KDE apps expect."""
+    win, base, alt, btn = t["surface"], t["base"], t["surfaceVariant"], t["surfaceVariant"]
+    fg, mid = t["onSurface"], t["onSurfaceVariant"]
+    sel, selfg, acc = t["acc"], t["accentInk"], t["accEdge"]
+
+    def grp(bg, bgalt, fgn, fgi, deco_f, deco_h):
+        return {"BackgroundNormal": _rgb(bg), "BackgroundAlternate": _rgb(bgalt),
+                "ForegroundNormal": _rgb(fgn), "ForegroundInactive": _rgb(fgi),
+                "ForegroundActive": _rgb(selfg), "ForegroundLink": _rgb(selfg), "ForegroundVisited": _rgb(mid),
+                "ForegroundNegative": _rgb(t["err"]), "ForegroundNeutral": _rgb(mid), "ForegroundPositive": _rgb(mid),
+                "DecorationFocus": _rgb(deco_f), "DecorationHover": _rgb(deco_h)}
+    sections = {
+        "Colors:Window": grp(win, alt, fg, mid, acc, acc),
+        "Colors:View": grp(base, win, fg, mid, acc, acc),
+        "Colors:Button": grp(btn, alt, fg, mid, acc, acc),
+        "Colors:Tooltip": grp(alt, win, fg, mid, acc, acc),
+        "Colors:Complementary": grp(win, alt, fg, mid, acc, acc),
+        "Colors:Header": grp(win, alt, fg, mid, acc, acc),
+        "Colors:Selection": {**grp(sel, sel, selfg, selfg, acc, acc), "ForegroundNormal": _rgb(selfg)},
+        "General": {"ColorScheme": "Zere"},
+        "Icons": {"Theme": "Zere"},
+    }
+    # KDE apps (Dolphin: "Window color scheme") load schemes by name from color-schemes/*.colors.
+    scheme = dict(sections)
+    sname = "Zere-" + t["style"]      # one name per material: a switch makes KDE apps reload it
+    scheme["General"] = {"ColorScheme": sname, "Name": sname}
+    scheme["KDE"] = {"contrast": "4"}
+    scheme.pop("Icons", None)
+    scheme["ColorEffects:Disabled"] = {"Color": "56,56,56", "ColorAmount": "0", "ColorEffect": "0",
+                                       "ContrastAmount": "0.65", "ContrastEffect": "1",
+                                       "IntensityAmount": "0.1", "IntensityEffect": "2"}
+    scheme["ColorEffects:Inactive"] = {"ChangeSelectionColor": "true", "Color": "112,111,110", "ColorAmount": "0.025",
+                                       "ColorEffect": "2", "ContrastAmount": "0.1", "ContrastEffect": "2",
+                                       "Enable": "false", "IntensityAmount": "0", "IntensityEffect": "0"}
+    csdir = os.path.join(DATA, "color-schemes")
+    os.makedirs(csdir, exist_ok=True)
+    for old in glob.glob(os.path.join(csdir, "Zere*.colors")):
+        os.remove(old)              # these files are ours: rewrite from scratch, drop other materials
+    _set_ini(os.path.join(csdir, sname + ".colors"), scheme)
+    sections["General"] = {"ColorScheme": sname}
+    sections["KDE"] = {"widgetStyle": "Breeze"}
+    sections["UiSettings"] = {"ColorScheme": sname}   # what Dolphin's own menu stores
+    _set_ini(os.path.join(CONFIG, "kdeglobals"), sections)
+    # Running KDE apps only reload when kdeglobals changes through KConfig (it sends the D-Bus notice).
+    for grp in ("General", "UiSettings"):
+        try:
+            subprocess.run(["kwriteconfig6", "--file", "kdeglobals", "--group", grp, "--key", "ColorScheme", sname],
+                           timeout=5, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        except (OSError, subprocess.SubprocessError):
+            pass
+    # Apps started through uwsm / D-Bus do not inherit Hyprland's own environment: put the Qt
+    # variable where the session manager reads them (effective from the next login).
+    envs = "QT_QPA_PLATFORMTHEME=kde\nXDG_MENU_PREFIX=arch-\n"
+    write(os.path.join(CONFIG, "environment.d", "10-zere-qt.conf"), envs)
+    uenv = os.path.join(CONFIG, "uwsm", "env")
+    old = [ln for ln in read(uenv).splitlines() if "QT_QPA_PLATFORMTHEME" not in ln and "XDG_MENU_PREFIX" not in ln]
+    write(uenv, "\n".join(old + ["export QT_QPA_PLATFORMTHEME=kde", "export XDG_MENU_PREFIX=arch-"]) + "\n")
+
+
+def darken_svg(src, dst, factor=0.6):
+    """Copy a Papirus folder svg with its saturated colors darkened (the darkest
+    shade of the accent's color); grays and whites (shine, shadow) stay as they are."""
+    txt = read(src)
+    if not txt:
+        return False
+
+    def fix(m):
+        h = m.group(0)
+        if len(h) == 4:
+            h = "#" + "".join(c * 2 for c in h[1:])
+        L, C, hue = srgb_to_oklch(h)
+        if C < 0.03:
+            return m.group(0)
+        return oklch_to_hex(max(0.2, L * factor), C * 0.75, hue)
+    txt = re.sub(r"#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b", fix, txt)
+    write(dst, txt)
+    return True
+
+
+def folder_icons(t):
+    """User icon theme 'Zere': Papirus-Dark with the folder color of the accent."""
+    root = "/usr/share/icons/Papirus-Dark"
+    if not os.path.isdir(root):
+        return None
+    hue = t["hue"]
+    if t.get("k", 1) <= 0.0:
+        color = "grey"          # accent "none": plain gray folders
+    else:
+        color = min(FOLDER_HUES, key=lambda kv: min(abs(hue - kv[1]), 360 - abs(hue - kv[1])))[0]
+    dest = os.path.join(DATA, "icons", "Zere")
+    # Regenerating hundreds of svgs on every wallpaper change is wasteful: skip
+    # when the same color was already generated (bump ICON_REV when the recipe changes).
+    stamp = os.path.join(dest, ".zere-stamp")
+    want = "%s rev%d" % (color, ICON_REV)
+    if read(stamp).strip() == want and os.path.exists(os.path.join(dest, "index.theme")):
+        return color
+    dirs = []
+    for sizedir in sorted(glob.glob(root + "/*x*/places")):
+        size = os.path.basename(os.path.dirname(sizedir))
+        if not re.fullmatch(r"\d+x\d+", size):
+            continue
+        out = os.path.join(dest, size, "places")
+        os.makedirs(out, exist_ok=True)
+        links = {"folder": "folder-%s" % color, "folder-open": "folder-%s-open" % color,
+                 "inode-directory": "folder-%s" % color, "folder-remote": "folder-%s" % color}
+        for kind in ("documents", "download", "music", "pictures", "videos", "templates", "publicshare", "desktop", "home"):
+            links["folder-" + kind] = "folder-%s-%s" % (color, kind)
+        # Home and Desktop in the places panel use the user-* names.
+        links["user-home"] = "folder-%s-home" % color
+        links["user-desktop"] = "folder-%s-desktop" % color
+        for name, target in links.items():
+            src = os.path.join(sizedir, target + ".svg")
+            if not os.path.exists(src):
+                # No special icon in this color (e.g. desktop/publicshare): the plain folder,
+                # never the default blue one.
+                src = os.path.join(sizedir, ("folder-%s-open" if name.endswith("-open") or name == "folder-open" else "folder-%s") % color + ".svg")
+            link = os.path.join(out, name + ".svg")
+            if os.path.exists(src):
+                if os.path.lexists(link):
+                    os.remove(link)
+                if color == "grey" or not darken_svg(src, link):
+                    os.symlink(src, link)
+        dirs.append((size, "%s/places" % size))
+    if not dirs:
+        return None
+    index = "[Icon Theme]\nName=Zere\nComment=Papirus-Dark with the darkest accent-colored folders (zere-theme)\nInherits=Papirus-Dark\nDirectories=%s\n\n" % ",".join(d for _s, d in dirs)
+    for size, d in dirs:
+        n = int(size.split("x")[0])
+        index += "[%s]\nSize=%d\nContext=Places\nType=Fixed\n\n" % (d, n)
+    write(os.path.join(dest, "index.theme"), index)
+    write(stamp, want + "\n")
+    subprocess.run(["gtk-update-icon-cache", "-f", "-t", dest], stderr=subprocess.DEVNULL, stdout=subprocess.DEVNULL, check=False)
+    return color
+
+
+def gsettings(folder_theme, mode="dark"):
+    def setg(key, val):
+        subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", key, val], stderr=subprocess.DEVNULL, check=False)
+    dark = mode == "dark"
+    setg("color-scheme", "prefer-dark" if dark else "prefer-light")
+    name = "adw-gtk3-dark" if dark else "adw-gtk3"
+    if os.path.isdir("/usr/share/themes/" + name):
+        setg("gtk-theme", name)
+    if folder_theme:
+        setg("icon-theme", "Zere")
+
+
+def discord(t):
+    css = """/**
+ * @name Zere
+ * @description Gray palette + accent of Project Zere (generated by zere-theme)
+ * @version 1
+ */
+:root, .theme-dark, .theme-darker, .theme-light {
+  --zere-accent: %(accentEdge)s;
+  --brand-experiment: %(accentEdge)s;
+  --brand-experiment-560: %(accentInk)s;
+  --brand-500: %(accentEdge)s;
+  --brand-560: %(accentInk)s;
+  --background-primary: %(surface)s;
+  --background-secondary: %(base)s;
+  --background-secondary-alt: %(base)s;
+  --background-tertiary: %(s0)s;
+  --background-floating: %(surfaceVariant)s;
+  --background-base-lower: %(s0)s;
+  --background-base-low: %(base)s;
+  --background-base-lowest: %(s0)s;
+  --background-surface-high: %(surfaceVariant)s;
+  --channeltextarea-background: %(surfaceVariant)s;
+  --background-modifier-selected: %(surfaceHigh)s;
+  --text-normal: %(onSurface)s;
+  --header-primary: %(onSurface)s;
+  --header-secondary: %(onSurfaceVariant)s;
+  --interactive-normal: %(onSurfaceVariant)s;
+  --interactive-active: %(onSurface)s;
+  --text-link: %(accentInk)s;
+}
+""" % t
+    for d in ("vesktop", "Vencord", "vesktop/themes"):
+        pass
+    for base in (os.path.join(CONFIG, "vesktop"), os.path.join(CONFIG, "Vencord")):
+        if os.path.isdir(base):
+            write(os.path.join(base, "themes", "zere.theme.css"), css)
+
+
+def show(t):
+    print("Zere palette (style: %s)" % t["style"])
+    for k in ("hue", "k", "acc", "accHi", "accEdge", "accInk", "base", "surface", "surfaceVariant", "surfaceHigh",
+              "onSurface", "onSurfaceVariant", "outline"):
+        print("  %-17s %s" % (k, t[k]))
+
+
+def main():
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "apply"
+    t = build()
+    if cmd == "show":
+        show(t)
+        return 0
+    if cmd != "apply":
+        sys.stderr.write("usage: zere-theme apply|show\n")
+        return 2
+    write_shell_and_compositor(t)
+    for step in (ghostty, gtk_css, qt_theme, discord):
+        try:
+            step(t)
+        except Exception as e:  # one app must never stop the rest
+            sys.stderr.write("zere-theme: %s: %s\n" % (step.__name__, e))
+    try:
+        gsettings(folder_icons(t), t["mode"])
+    except Exception as e:
+        sys.stderr.write("zere-theme: icons: %s\n" % e)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
