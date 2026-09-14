@@ -1,0 +1,96 @@
+#!/usr/bin/env bash
+# Night light control (hyprsunset), used by Settings, the control panel and the bar.
+# Usage: zere-night apply|toggle|on|off|status
+#   apply   read ~/.config/zere/settings.json (nightlight.*) and make it real now:
+#           enabled -> constant warm tint; auto -> tint between start and stop; else off
+#   toggle  flip the tint now (does not change the saved settings)
+#   on/off  force the tint now
+#   status  prints "on" or "off"
+DIR="${HOME}/.config/zere"
+SELF_DIR="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")"
+
+cfg() { # key default
+  python3 - "$1" "$2" <<'PY' 2>/dev/null || echo "$2"
+import json, os, sys
+try:
+    d = json.load(open(os.path.expanduser("~/.config/zere/settings.json"))).get("nightlight", {})
+except Exception:
+    d = {}
+v = d.get(sys.argv[1])
+print(sys.argv[2] if v is None else (str(v).lower() if isinstance(v, bool) else v))
+PY
+}
+
+# In a VM (profile vm) or when ZERE_NIGHT_MODE=shader there is usually no gamma/CTM
+# support for hyprsunset, so the tint is a Hyprland screen shader instead.
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/zere"
+FRAG="$STATE/night.frag"; ON="$STATE/night.on"
+MODE="${ZERE_NIGHT_MODE:-}"
+if [[ -z $MODE ]]; then
+  if [[ -f /etc/zere/profile && "$(head -n1 /etc/zere/profile | tr -d '[:space:]')" == vm ]]; then MODE=shader; else MODE=sunset; fi
+fi
+
+shader_set() { # temperature K
+  mkdir -p "$STATE"
+  python3 - "$1" "$FRAG" <<'PY'
+import math, sys
+k = max(1000, min(10000, int(sys.argv[1]))) / 100.0
+r = 255 if k <= 66 else 329.698727446 * ((k - 60) ** -0.1332047592)
+g = 99.4708025861 * math.log(k) - 161.1195681661 if k <= 66 else 288.1221695283 * ((k - 60) ** -0.0755148492)
+b = 255 if k >= 66 else (0 if k <= 19 else 138.5177312231 * math.log(k - 10) - 305.0447927307)
+c = [max(0, min(255, v)) / 255.0 for v in (r, g, b)]
+open(sys.argv[2], "w").write("#version 300 es\nprecision highp float;\nin vec2 v_texcoord;\nuniform sampler2D tex;\nout vec4 fragColor;\n"
+    "void main() { vec4 c = texture(tex, v_texcoord); fragColor = vec4(c.rgb * vec3(%.4f, %.4f, %.4f), c.a); }\n" % tuple(c))
+PY
+  hyprctl keyword decoration:screen_shader "$FRAG" >/dev/null 2>&1
+  echo "$1" > "$ON"
+}
+shader_clear() { hyprctl keyword decoration:screen_shader "" >/dev/null 2>&1; rm -f "$ON"; }
+
+ensure_daemon() {
+  [[ $MODE == shader ]] && return 0
+  pgrep -x hyprsunset >/dev/null || setsid -f hyprsunset >/dev/null 2>&1
+  for _ in $(seq 1 25); do
+    hyprctl hyprsunset temperature >/dev/null 2>&1 && return 0
+    sleep 0.2
+  done
+  return 1
+}
+
+stop_scheduler() { pkill -f 'scripts/zere-nightlight' 2>/dev/null || true; }
+
+temp() { t="$(cfg temperature 4500)"; [[ $t =~ ^[0-9]+$ ]] || t=4500; echo "$t"; }
+
+tint_on()  { if [[ $MODE == shader ]]; then shader_set "$(temp)"; else ensure_daemon && hyprctl hyprsunset temperature "$(temp)" >/dev/null 2>&1; fi; }
+tint_off() { if [[ $MODE == shader ]]; then shader_clear; else hyprctl hyprsunset identity >/dev/null 2>&1; fi; }
+
+current() { if [[ $MODE == shader ]]; then cat "$ON" 2>/dev/null; else hyprctl hyprsunset temperature 2>/dev/null | grep -Eo '[0-9]+' | head -1; fi; }
+
+is_on() { local c; c="$(current)"; [[ -n $c && $c -gt 0 && $c -lt 6000 ]]; }
+
+case "${1:-status}" in
+  status) is_on && echo on || echo off ;;
+  _on)    tint_on ;;     # used by the scheduler (must not stop it)
+  _off)   tint_off ;;
+  on)     stop_scheduler; tint_on ;;
+  off)    stop_scheduler; tint_off ;;
+  toggle) if is_on; then stop_scheduler; tint_off; else stop_scheduler; tint_on; fi ;;
+  apply)
+    stop_scheduler
+    en="$(cfg enabled false)"; auto="$(cfg auto false)"
+    s="$(cfg start 20:00)"; e="$(cfg stop 07:00)"
+    [[ $s =~ ^[0-9]{1,2}:[0-9]{2}$ ]] || s=20:00
+    [[ $e =~ ^[0-9]{1,2}:[0-9]{2}$ ]] || e=07:00
+    if [[ $auto == true ]]; then
+      ensure_daemon
+      setsid -f "$SELF_DIR/zere-nightlight" "$(temp)" "$s" "$e" >/dev/null 2>&1
+    elif [[ $en == true ]]; then
+      tint_on
+    else
+      if [[ $MODE == shader ]] || pgrep -x hyprsunset >/dev/null; then tint_off; fi
+    fi
+    ;;
+  mode) echo "$MODE" ;;
+  *) echo "Usage: zere-night apply|toggle|on|off|status" >&2; exit 1 ;;
+esac
+exit 0

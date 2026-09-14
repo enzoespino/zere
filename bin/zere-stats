@@ -1,0 +1,268 @@
+#!/usr/bin/env python3
+"""Zere system stats: one JSON snapshot for the Activity dropdown and the temperature alerts.
+
+  zere stats            full snapshot (CPU, RAM, GPU, network, disk, storage, temperatures, processes)
+  zere stats --light    same without the process list (cheap)
+  zere stats --daemon   keep running: one JSON line per sample plus the last minutes of history (used by the shell)
+
+Rates (CPU %, network, disk, per-process CPU) are computed against the previous call, kept in
+$XDG_RUNTIME_DIR/zere-stats.json. Standard library only; works on AMD and Intel CPUs, AMD and
+NVIDIA GPUs (nvidia-smi) and NVMe/SATA drives.
+"""
+import glob
+import json
+import os
+import pwd
+import re
+import shutil
+import subprocess
+import sys
+import time
+
+STATE = os.path.join(os.environ.get("XDG_RUNTIME_DIR") or os.path.expanduser("~/.cache"), "zere-stats.json")
+CLK = os.sysconf("SC_CLK_TCK")
+NCPU = os.cpu_count() or 1
+
+
+def read(path):
+    try:
+        with open(path) as f:
+            return f.read()
+    except OSError:
+        return ""
+
+
+def cpu_times():
+    f = read("/proc/stat").splitlines()[0].split()[1:]
+    vals = [int(x) for x in f]
+    idle = vals[3] + (vals[4] if len(vals) > 4 else 0)
+    return sum(vals), idle
+
+
+def meminfo():
+    m = {}
+    for line in read("/proc/meminfo").splitlines():
+        k, _, v = line.partition(":")
+        m[k] = int(v.split()[0]) * 1024 if v.split() else 0
+    total = m.get("MemTotal", 0)
+    avail = m.get("MemAvailable", 0)
+    swap_t, swap_f = m.get("SwapTotal", 0), m.get("SwapFree", 0)
+    return {"total": total, "used": total - avail, "cache": m.get("Cached", 0),
+            "swap_total": swap_t, "swap_used": swap_t - swap_f}
+
+
+def cpu_info():
+    freqs = []
+    for p in glob.glob("/sys/devices/system/cpu/cpu[0-9]*/cpufreq/scaling_cur_freq"):
+        try:
+            freqs.append(int(read(p)) / 1000.0)
+        except ValueError:
+            pass
+    name = ""
+    for line in read("/proc/cpuinfo").splitlines():
+        if line.startswith("model name"):
+            name = line.split(":", 1)[1].strip()
+            break
+    return {"name": name, "mhz": round(sum(freqs) / len(freqs)) if freqs else 0, "cores": NCPU}
+
+
+def temps():
+    out = []
+    for hw in sorted(glob.glob("/sys/class/hwmon/hwmon*")):
+        name = read(hw + "/name").strip()
+        if name in ("coretemp", "k10temp", "zenpower", "cpu_thermal"):
+            group = "CPU"
+        elif name in ("amdgpu", "radeon", "nouveau"):
+            group = "GPU"
+        elif name in ("nvme", "drivetemp"):
+            group = "Disk"
+        else:
+            continue
+        for tin in sorted(glob.glob(hw + "/temp*_input")):
+            try:
+                value = int(read(tin)) / 1000.0
+            except ValueError:
+                continue
+            label = read(tin.replace("_input", "_label")).strip() or name
+            if group == "Disk" and name == "nvme":
+                dev = os.path.basename(os.path.realpath(hw + "/device"))
+                label = "NVMe %s %s" % (dev, label)
+            if group == "CPU" and not (label.startswith("Package") or label.startswith("Tctl") or label.startswith("Tdie")
+                                       or label.startswith("Core") or label.startswith("cpu")):
+                continue
+            out.append({"group": group, "label": label, "temp": round(value, 1)})
+    return out
+
+
+def nvidia():
+    if not shutil.which("nvidia-smi"):
+        return None
+    try:
+        r = subprocess.run(["nvidia-smi", "--query-gpu=name,temperature.gpu,utilization.gpu,memory.used,memory.total,clocks.gr",
+                            "--format=csv,noheader,nounits"], capture_output=True, timeout=3)
+        if r.returncode != 0:
+            return None
+        p = [x.strip() for x in r.stdout.decode().splitlines()[0].split(",")]
+        return {"name": p[0], "temp": float(p[1]), "util": float(p[2]), "mem_used": float(p[3]) * 1048576,
+                "mem_total": float(p[4]) * 1048576, "mhz": float(p[5])}
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+        return None
+
+
+def amd_gpu():
+    for card in sorted(glob.glob("/sys/class/drm/card[0-9]/device")):
+        busy = read(card + "/gpu_busy_percent").strip()
+        if busy:
+            used = read(card + "/mem_info_vram_used").strip()
+            total = read(card + "/mem_info_vram_total").strip()
+            return {"name": "AMD GPU", "util": float(busy), "mem_used": float(used or 0), "mem_total": float(total or 0)}
+    return None
+
+
+def net_bytes():
+    rx = tx = 0
+    for line in read("/proc/net/dev").splitlines()[2:]:
+        iface, _, rest = line.partition(":")
+        if iface.strip() == "lo":
+            continue
+        f = rest.split()
+        if len(f) >= 9:
+            rx += int(f[0])
+            tx += int(f[8])
+    return rx, tx
+
+
+def disk_bytes():
+    rd = wr = 0
+    for line in read("/proc/diskstats").splitlines():
+        f = line.split()
+        if len(f) >= 10 and re.fullmatch(r"nvme\d+n\d+|sd[a-z]+|vd[a-z]+|mmcblk\d+", f[2]):
+            rd += int(f[5]) * 512
+            wr += int(f[9]) * 512
+    return rd, wr
+
+
+def processes(prev, dt, mem_total):
+    now, rows = {}, []
+    page = os.sysconf("SC_PAGE_SIZE")
+    for pid in filter(str.isdigit, os.listdir("/proc")):
+        stat = read("/proc/%s/stat" % pid)
+        if not stat:
+            continue
+        rest = stat[stat.rfind(")") + 2:].split()
+        try:
+            ticks = int(rest[11]) + int(rest[12])
+            rss = int(rest[21]) * page
+        except (IndexError, ValueError):
+            continue
+        now[pid] = ticks
+        cpu = 0.0
+        if pid in prev and dt > 0:
+            cpu = max(0.0, (ticks - prev[pid]) / CLK / dt * 100.0)
+        try:
+            user = pwd.getpwuid(os.stat("/proc/" + pid).st_uid).pw_name
+        except (KeyError, OSError):
+            user = "?"
+        rows.append({"pid": int(pid), "name": read("/proc/%s/comm" % pid).strip(), "user": user,
+                     "cpu": round(cpu, 1), "mem": round(rss / mem_total * 100.0, 1) if mem_total else 0})
+    rows.sort(key=lambda r: (-r["cpu"], -r["mem"]))
+    return rows[:12], now
+
+
+HIST_KEYS = ("cpu", "ram", "gpu", "net", "disk")
+HIST_LEN = 90
+
+
+def sample(prev, light):
+    """One snapshot plus the state needed to compute the next one's rates."""
+    t = time.time()
+    dt = t - prev.get("t", t)
+    total, idle = cpu_times()
+    cpu = 0.0
+    if "cpu" in prev and total > prev["cpu"][0]:
+        cpu = 100.0 * (1 - (idle - prev["cpu"][1]) / (total - prev["cpu"][0]))
+    rx, tx = net_bytes()
+    rd, wr = disk_bytes()
+    mem = meminfo()
+    rates = {"rx": 0.0, "tx": 0.0, "read": 0.0, "write": 0.0}
+    if dt > 0 and "net" in prev:
+        rates["rx"] = max(0.0, (rx - prev["net"][0]) / dt)
+        rates["tx"] = max(0.0, (tx - prev["net"][1]) / dt)
+        rates["read"] = max(0.0, (rd - prev["disk"][0]) / dt)
+        rates["write"] = max(0.0, (wr - prev["disk"][1]) / dt)
+    procs, pnow = ([], prev.get("procs", {}))
+    if not light:
+        procs, pnow = processes(prev.get("procs", {}), dt, mem["total"])
+    du = shutil.disk_usage("/")
+    gpu = nvidia() or amd_gpu()
+    tl = temps()
+    if gpu and gpu.get("temp") is not None and not any(x["group"] == "GPU" for x in tl):
+        tl.append({"group": "GPU", "label": gpu["name"], "temp": gpu["temp"]})
+    snap = {"cpu": round(max(0.0, cpu), 1), "cpu_info": cpu_info(), "mem": mem, "gpu": gpu, "net": rates,
+            "storage": {"total": du.total, "used": du.used}, "temps": tl, "procs": procs,
+            "uptime": float(read("/proc/uptime").split()[0] or 0)}
+    state = {"t": t, "cpu": [total, idle], "net": [rx, tx], "disk": [rd, wr], "procs": pnow}
+    return snap, state
+
+
+def save(state):
+    try:
+        with open(STATE + ".tmp", "w") as f:
+            json.dump(state, f)
+        os.replace(STATE + ".tmp", STATE)
+    except OSError:
+        pass
+
+
+def load():
+    try:
+        return json.loads(read(STATE) or "{}")
+    except ValueError:
+        return {}
+
+
+def daemon():
+    """Long-running mode for the shell: one JSON line per sample on stdout, with the recent history.
+
+    The shell writes "detail" or "light" on stdin to switch between a 2 s sample with processes and a
+    10 s light one. When stdin closes (the shell exited) the daemon exits too. History is kept in the
+    state file so it survives a shell reload.
+    """
+    import select
+    state = load()
+    hist = {k: list(state.get("hist", {}).get(k, []))[-HIST_LEN:] for k in HIST_KEYS}
+    light = True
+    wait = 0.0
+    while True:
+        ready, _, _ = select.select([sys.stdin], [], [], wait)
+        if ready:
+            line = sys.stdin.readline()
+            if not line:
+                return
+            light = line.strip() != "detail"
+        snap, new = sample(state, light)
+        state = new
+        g = snap["gpu"]["util"] if snap["gpu"] and snap["gpu"].get("util") is not None else 0
+        for k, v in zip(HIST_KEYS, (snap["cpu"], 100.0 * snap["mem"]["used"] / snap["mem"]["total"] if snap["mem"]["total"] else 0,
+                                    g, snap["net"]["rx"] + snap["net"]["tx"], snap["net"]["read"] + snap["net"]["write"])):
+            hist[k] = (hist[k] + [round(v, 1)])[-HIST_LEN:]
+        snap["hist"] = hist
+        try:
+            print(json.dumps(snap), flush=True)
+        except BrokenPipeError:
+            return
+        save(dict(state, hist=hist))
+        wait = 10.0 if light else 2.0
+
+
+def main():
+    if "--daemon" in sys.argv:
+        daemon()
+        return
+    snap, state = sample(load(), "--light" in sys.argv)
+    save(state)
+    print(json.dumps(snap))
+
+
+if __name__ == "__main__":
+    main()

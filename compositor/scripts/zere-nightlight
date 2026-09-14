@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Night light scheduler for hyprsunset.
+# Usage: zere-nightlight [temperature] [start HH:MM] [stop HH:MM]
+# Every 60 s it compares the local time with the range (which may cross
+# midnight) and sets the color temperature inside it, or resets it outside.
+TEMP="${1:-4500}"
+START="${2:-20:00}"
+STOP="${3:-07:00}"
+
+# "HH:MM" -> minutes since midnight (10# avoids octal parsing of 08, 09).
+mins() { local h="${1%%:*}" m="${1##*:}"; echo $((10#$h * 60 + 10#$m)); }
+
+S=$(mins "$START"); E=$(mins "$STOP")
+state=""
+
+while true; do
+  now=$(mins "$(date +%H:%M)")
+  if (( S <= E )); then
+    (( now >= S && now < E )) && want=on || want=off
+  else
+    (( now >= S || now < E )) && want=on || want=off
+  fi
+  if [[ "$want" != "$state" ]]; then
+    if [[ "$want" == on ]]; then
+      "$(dirname "$(readlink -f "$0")")/zere-night" _on
+    else
+      "$(dirname "$(readlink -f "$0")")/zere-night" _off
+    fi
+    state="$want"
+  fi
+  sleep 60
+done
