@@ -2,6 +2,9 @@
 
 Project Zere: Hyprland (Lua) + Quickshell on CachyOS. Newest first.
 
+## 0.3.0: lock screen and dynamic theme
+- Lock screen (ext-session-lock + PAM), wallpapers with a theme from matugen, video wallpapers.
+
 ## 0.2.0: shell modules
 - Launcher, notifications, OSD, control panel, clipboard history, screenshots, hypridle.
 
