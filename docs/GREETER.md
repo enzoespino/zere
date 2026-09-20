@@ -1,0 +1,86 @@
+# Zere greeter (own login screen)
+
+An optional login screen written in Quickshell, in the same simple style as the
+lock screen: blurred wallpaper, a big clock, a transparent password field with
+animated dots, and small power buttons at the bottom right.
+
+## How it works
+- `greetd` is the login daemon. It runs this command as the `greeter` user:
+  `env QT_WAYLAND_DISABLE_WINDOWDECORATION=1 cage -s -- quickshell -p /usr/share/zere-greeter/shell.qml` (the variable hides Qt's own title bar, since cage draws none)
+- `cage` is a tiny kiosk Wayland compositor: it shows the greeter fullscreen.
+- The greeter talks to greetd through `Quickshell.Services.Greetd`: it asks for a
+  user, passes PAM prompts through (password), and when authentication succeeds
+  it launches `uwsm start hyprland.desktop`.
+- The last user is remembered in `/var/cache/zere-greeter/last-user`; when it
+  exists the greeter goes straight to the password prompt (press Escape or click
+  the name to change user).
+- The greeter is self-contained (`greeter/GreeterTheme.qml`): it runs before any
+  session exists, so it cannot use your wallpaper or palette. The wallpaper is
+  copied to `/usr/share/zere-greeter/wallpaper.jpg` (aurora by default; replace
+  that file to change it).
+
+## Users and wallpapers
+- The greeter lists the login users (`getent passwd`, uid >= 1000, real shell) and
+  goes straight to the password of the last user who logged in (or the first one).
+  Other users appear bottom-left, discreet; click one to switch.
+  With no users found it falls back to typing a user name.
+- Each user's wallpaper: the shell copies a small still of that user's wallpaper to
+  `/var/lib/zere-greeter/wallpapers/<user>.jpg` (needs `imagemagick`; the folder is
+  created by `zere greeter on`). The greeter blurs it and cross-fades when you switch
+  user. Users who never opened the shell fall back to `/usr/share/zere-greeter/wallpaper.jpg`.
+- Power buttons (suspend, reboot, shut down) are icons at the bottom right.
+
+## Install
+The greeter is the **default** of the installer (`--no-greeter` skips it). On a machine
+that is already installed you do not need to run the installer again:
+```
+zere greeter on        # install and enable (VM snapshot first); reboot to see it
+zere greeter off       # back to the TTY login (turns tty1 autostart back on)
+zere greeter wallpaper # use your current wallpaper in the greeter
+zere greeter status
+```
+Or, as part of a full install:
+```
+./install/install.sh --profile <vm|desktop|laptop>
+```
+This installs `greetd` and `cage`, copies `greeter/` to `/usr/share/zere-greeter`,
+writes `/etc/greetd/config.toml` (the old one is backed up as `.bak.<date>`),
+disables other display managers and enables `greetd.service`. Reboot to see it.
+Take a VM snapshot first: it replaces your current login method.
+`--with-login` installs the plain text greeter (tuigreet) instead.
+
+## Going back to the TTY login
+From another TTY (Ctrl+Alt+F3, log in there):
+```
+zere greeter off     # or: sudo systemctl disable greetd
+sudo reboot
+```
+Then start the session as before with `uwsm start hyprland.desktop`. To restore
+the old greetd config: `sudo cp /etc/greetd/config.toml.bak.<date> /etc/greetd/config.toml`.
+
+## If the screen is black or stuck
+- Error `Greeter is not a type`: `greeter/qmldir` must list every type. Quick fix on an installed system: `sudo cp ~/project-zere/greeter/qmldir /usr/share/zere-greeter/ && sudo systemctl restart greetd`.
+- Ctrl+Alt+F3 (or F2) gives a text login. Check `journalctl -u greetd -b`.
+- Quick fallback to tuigreet: put `command = "tuigreet --cmd 'uwsm start hyprland.desktop'"`
+  in `/etc/greetd/config.toml` under `[default_session]` and restart greetd.
+
+## Not verified yet
+The greeter was written against the Quickshell 0.3 Greetd documentation and has
+not been run. Things to check: that the window is fullscreen under cage, the
+JetBrainsMono Nerd Font being available to the `greeter` user, and the
+authentication retry after a wrong password.
+
+## Several users
+Each account keeps its own settings, but every account starts with the same Zere setup.
+`install.sh` (and `zere sync-system`) copy the repo to `/usr/share/zere`; the greeter runs
+`/usr/share/zere/install/init-user.sh` before starting a session, which creates the missing
+links (`~/.config/hypr`, `~/.config/quickshell/zere`), `~/.config/zere/config.lua` (profile from
+`/etc/zere/profile`) and the bundled wallpapers for that user. Nothing that exists is overwritten.
+Run `zere sync-system` after updating the repo so new users get the latest version.
+
+## Notes
+- `Tab` / `Shift+Tab` on the password prompt switch to the next / previous user.
+- greetd runs the launch command through the user's login shell as a single joined string
+  (quoting is lost; the user's shell may be fish), so the greeter launches one script,
+  `/usr/local/bin/zere-session`. A bracket error such as "`[: missing ]`" on the console after
+  typing the password means the old inline command is still installed: run `zere greeter on` again.
