@@ -2,6 +2,9 @@
 
 Project Zere: Hyprland (Lua) + Quickshell on CachyOS. Newest first.
 
+## 0.4.0: login screen
+- Own greeter for greetd (cage + Quickshell), tty autostart switch, laptop profile.
+
 ## 0.3.0: lock screen and dynamic theme
 - Lock screen (ext-session-lock + PAM), wallpapers with a theme from matugen, video wallpapers.
 
