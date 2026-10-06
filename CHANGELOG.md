@@ -2,6 +2,9 @@
 
 Project Zere: Hyprland (Lua) + Quickshell on CachyOS. Newest first.
 
+## 0.6.0: multi-user and greeter polish
+- Several users from one greeter (`/usr/share/zere`, `init-user.sh`), last user straight to the password, per-user wallpaper, icon power buttons, quiet boot.
+
 ## 0.5.0: settings and multi-monitor
 - Settings app (`SUPER+COMMA`), per-monitor wallpapers, primary monitor, workspaces redesign, night light, auto light/dark, screen recording, bar over fullscreen, `SUPER+A` opens an AI command-line tool in the terminal.
 
