@@ -2,6 +2,10 @@
 
 Project Zere: Hyprland (Lua) + Quickshell on CachyOS. Newest first.
 
+## 0.7.0: themes and security pass
+- Visual styles (`zere style`: paper, glass, frosted), one dark gray palette with a wallpaper accent, border gap fix.
+- Greeter wallpaper directory root-owned, per-user files; `/usr/share/zere` hardened.
+
 ## 0.6.0: multi-user and greeter polish
 - Several users from one greeter (`/usr/share/zere`, `init-user.sh`), last user straight to the password, per-user wallpaper, icon power buttons, quiet boot.
 
