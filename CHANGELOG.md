@@ -2,6 +2,10 @@
 
 Project Zere: Hyprland (Lua) + Quickshell on CachyOS. Newest first.
 
+## 0.8.0: first real PC
+- `docs/REAL-PC.md`, `install/omarchy-cleanup.sh`, CachyOS detection fixes, pacman hook workaround.
+- Notification center removed (pop-ups and do-not-disturb stay), calendar and Activity panels tightened.
+
 ## 0.7.0: themes and security pass
 - Visual styles (`zere style`: paper, glass, frosted), one dark gray palette with a wallpaper accent, border gap fix.
 - Greeter wallpaper directory root-owned, per-user files; `/usr/share/zere` hardened.
