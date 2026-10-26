@@ -1,0 +1,8 @@
+# Same rules as hyprmod: errors, pyflakes, warnings, import order.
+line-length = 120
+extend-include = ["bin/zere-theme", "bin/zere-stats"]
+
+[lint]
+select = ["E", "F", "W", "I"]
+# Long lines exist in old code (the tables in zere-theme); no formatter is enforced yet.
+ignore = ["E501"]
