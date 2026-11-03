@@ -2,6 +2,10 @@
 
 Project Zere: Hyprland (Lua) + Quickshell on CachyOS. Newest first.
 
+## 0.9.0: quality gate and stats daemon
+- `tools/check.sh` / `make check`: ruff, unit tests, a QML lint for known Quickshell pitfalls, shellcheck/luacheck/qmllint when installed, CI.
+- `zere stats --daemon` keeps the Activity history; line graph and per-component temperatures.
+
 ## 0.8.0: first real PC
 - `docs/REAL-PC.md`, `install/omarchy-cleanup.sh`, CachyOS detection fixes, pacman hook workaround.
 - Notification center removed (pop-ups and do-not-disturb stay), calendar and Activity panels tightened.
