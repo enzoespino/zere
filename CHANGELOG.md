@@ -2,6 +2,10 @@
 
 Project Zere: Hyprland (Lua) + Quickshell on CachyOS. Newest first.
 
+## 0.10.0: updates and migrations
+- `zere update` (`--check`, `--set-remote`) against the GitHub repository, `zere migrate` and `migrations/`.
+- The installer runs `sync` before finishing, installs apps one by one and lists failures.
+
 ## 0.9.0: quality gate and stats daemon
 - `tools/check.sh` / `make check`: ruff, unit tests, a QML lint for known Quickshell pitfalls, shellcheck/luacheck/qmllint when installed, CI.
 - `zere stats --daemon` keeps the Activity history; line graph and per-component temperatures.
