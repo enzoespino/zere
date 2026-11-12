@@ -1,0 +1,78 @@
+# Zere boot splash. Black background, intro animation (once) then loop,
+# and a minimal password prompt (LUKS).
+INTRO = 38;
+LOOP  = 48;
+DIV   = 2;          # plymouth refreshes ~50 Hz; DIV=2 -> 25 fps
+
+Window.SetBackgroundTopColor(0, 0, 0);
+Window.SetBackgroundBottomColor(0, 0, 0);
+
+sw = Window.GetWidth();
+sh = Window.GetHeight();
+
+# logo height = 52% of the screen height (the canvas is 1320x1200)
+lh = sh * 0.52;
+lw = lh / 0.87879;
+
+# Frames are decoded lazily: loading all 86 PNGs up front took ~1 s before the first picture.
+# Now frame 0 is on screen at once and the rest load one per refresh tick, always ahead of playback
+# (the animation consumes one frame per DIV ticks).
+loaded = 0;
+fun load_one() {
+    if (loaded < INTRO + LOOP) {
+        if (loaded < INTRO) name = "intro-" + loaded;
+        else                name = "loop-" + (loaded - INTRO);
+        frames[loaded] = Image(name + ".png").Scale(lw, lh);
+        loaded++;
+    }
+}
+load_one();
+
+logo = Sprite();
+lx = (sw - lw) / 2;
+ly = (sh - lh) / 2 - sh * 0.03;
+logo.SetPosition(lx, ly, 10);
+
+progress = 0;
+
+counter = 0;
+fun refresh() {
+    f = Math.Int(counter / DIV);
+    if (f < INTRO) idx = f;
+    else           idx = INTRO + (f - INTRO) % LOOP;
+    while (loaded <= idx) load_one();
+    logo.SetImage(frames[idx]);
+    load_one();
+    counter++;
+}
+Plymouth.SetRefreshFunction(refresh);
+
+fun boot_progress(time, p) { progress = p; }
+Plymouth.SetBootProgressFunction(boot_progress);
+
+# ---- LUKS / password prompt ----
+prompt = Sprite(); bullets = Sprite();
+fun display_password(prompt_text, nbullets) {
+    t = "";
+    for (i = 0; i < nbullets; i++) t += "•";
+    pi = Image.Text("cifrado · " + prompt_text, 1, 1, 1, 0.9);
+    bi = Image.Text(t, 1, 1, 1, 1);
+    prompt.SetImage(pi);
+    prompt.SetPosition((sw - pi.GetWidth()) / 2, sh * 0.82, 20);
+    bullets.SetImage(bi);
+    bullets.SetPosition((sw - bi.GetWidth()) / 2, sh * 0.86, 20);
+}
+fun display_normal() { prompt.SetOpacity(0); bullets.SetOpacity(0); }
+Plymouth.SetDisplayPasswordFunction(display_password);
+Plymouth.SetDisplayNormalFunction(display_normal);
+
+# ---- messages (fsck, errors) ----
+msg = Sprite();
+fun display_message(text) {
+    m = Image.Text(text, 1, 1, 1, 0.7);
+    msg.SetImage(m);
+    msg.SetPosition((sw - m.GetWidth()) / 2, sh * 0.93, 20);
+}
+fun hide_message(text) { msg.SetOpacity(0); }
+Plymouth.SetDisplayMessageFunction(display_message);
+Plymouth.SetHideMessageFunction(hide_message);

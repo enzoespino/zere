@@ -1,0 +1,8 @@
+[Plymouth Theme]
+Name=Zere k-ripples
+Description=Zere boot splash (k-ripples)
+ModuleName=script
+
+[script]
+ImageDir=/usr/share/plymouth/themes/zere-k-ripples
+ScriptFile=/usr/share/plymouth/themes/zere-k-ripples/zere.script
