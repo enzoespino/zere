@@ -2,6 +2,11 @@
 
 Project Zere: Hyprland (Lua) + Quickshell on CachyOS. Newest first.
 
+## 0.11.0: boot splash on real hardware
+- Plymouth theme `zere-k-ripples` (eye animation), lazy frame loading, no progress bar.
+- `zere splash on|off|status|test|hold|nvidia-on|nvidia-off`: checks the initramfs, handles NVIDIA early KMS, keeps the splash on screen a minimum time without delaying longer boots.
+- `zere quiet-boot` is idempotent and works on rEFInd, Limine, GRUB and systemd-boot; encrypted-disk check in `zere splash status`.
+
 ## 0.10.0: updates and migrations
 - `zere update` (`--check`, `--set-remote`) against the GitHub repository, `zere migrate` and `migrations/`.
 - The installer runs `sync` before finishing, installs apps one by one and lists failures.
