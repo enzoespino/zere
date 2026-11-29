@@ -2,6 +2,13 @@
 
 Project Zere: Hyprland (Lua) + Quickshell on CachyOS. Newest first.
 
+## 0.12.0: login, lock and Bitwarden
+- Greeter on every monitor (login on the main one) and a fade from the login into the desktop.
+- Lock screen: content-only fade (no flashes), power menu on `SUPER+ESC`.
+- `zere greeter fast on|off`: the session starts at boot locked and the lock screen is the login (no black gap). See `docs/ENCRYPTION.md`.
+- Bitwarden bar widget: quick-access panel, login with master password + 2FA or with an API key.
+- Spotify and a code editor (`SUPER+C`, default `code`) as configurable apps.
+
 ## 0.11.0: boot splash on real hardware
 - Plymouth theme `zere-k-ripples` (eye animation), lazy frame loading, no progress bar.
 - `zere splash on|off|status|test|hold|nvidia-on|nvidia-off`: checks the initramfs, handles NVIDIA early KMS, keeps the splash on screen a minimum time without delaying longer boots.
