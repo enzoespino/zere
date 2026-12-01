@@ -2,6 +2,9 @@
 
 Project Zere: Hyprland (Lua) + Quickshell on CachyOS. Newest first.
 
+## 0.12.1: About shows the installed version
+- Settings > About finds the checkout from the zere command, the Hyprland config link, the shell config link or the system copy (before: only the zere command link, which showed "unknown" when it was a copy). Run `zere reload` after updating so the shell re-reads it.
+
 ## 0.12.0: login, lock and Bitwarden
 - Greeter on every monitor (login on the main one) and a fade from the login into the desktop.
 - Lock screen: content-only fade (no flashes), power menu on `SUPER+ESC`.

@@ -162,7 +162,9 @@ Singleton {
     property string version: ""
     Process {
         id: versionProbe
-        command: ["sh", "-c", 'f="$(readlink -f "$HOME/.local/bin/zere" 2>/dev/null)"; [ -n "$f" ] && cat "$(dirname "$f")/../VERSION" 2>/dev/null; true']
+        // The checkout is found from where the installed files point: the zere command, the Hyprland config link, the
+        // shell config link, then the system copy. The first VERSION file that exists wins.
+        command: ["sh", "-c", 'for l in "$HOME/.local/bin/zere" "$HOME/.config/hypr" "$HOME/.config/quickshell/zere"; do r="$(readlink -f "$l" 2>/dev/null)"; [ -n "$r" ] || continue; for d in "$(dirname "$r")" "$(dirname "$(dirname "$r")")"; do [ -f "$d/VERSION" ] && { tr -d "[:space:]" < "$d/VERSION"; exit 0; }; done; done; [ -f /usr/share/zere/VERSION ] && tr -d "[:space:]" < /usr/share/zere/VERSION; true']
         running: true
         stdout: StdioCollector {
             onStreamFinished: root.version = text.trim()
