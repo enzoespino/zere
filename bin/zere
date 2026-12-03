@@ -221,6 +221,10 @@ cmd_doctor() {
   if [[ -s "$ERRORS_LOG" ]]; then tail -n 15 "$ERRORS_LOG"; else ok "no errors recorded"; fi
   command -v hyprctl >/dev/null 2>&1 && hyprctl configerrors 2>/dev/null | head -n 10
 
+  say "How the last sessions ended (a return to the login screen you did not ask for shows up here)"
+  sx="${XDG_STATE_HOME:-$HOME/.local/state}/zere/session-exits.log"
+  if [[ -s "$sx" ]]; then tail -n 5 "$sx"; else ok "nothing recorded yet (written by /usr/local/bin/zere-session; run: zere greeter on)"; fi
+
   (( fails == 0 )) && ok "doctor: all good" || bad "doctor: $fails problem(s)"
   return 0
 }

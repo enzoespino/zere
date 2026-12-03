@@ -76,10 +76,13 @@ Singleton {
 
     // Transparent bar (no background): text follows the wallpaper luminance
     // under it so it stays readable on any image.
-    readonly property bool barTextDark: ShellState.barTextMode === "dark" ? true : (ShellState.barTextMode === "light" ? false : ShellState.barLuma > 0.55)
+    readonly property bool barTextDark: ShellState.barStyle === "notch" ? false : ShellState.barTextMode === "dark" ? true : (ShellState.barTextMode === "light" ? false : ShellState.barLuma > 0.55)
     readonly property color barText: barTextDark ? "#1d1b20" : "#fdfbff"
     readonly property color barTextOutline: Qt.alpha(barTextDark ? "#ffffff" : "#000000", 0.35)
 
+    // Notch bar style: dark rounded islands (the text on them is always light).
+    readonly property color notchBackground: Qt.alpha("#1a1a1d", 0.96)
+    readonly property int notchRadius: 14
     readonly property int barHeight: 28
     readonly property int barMarginTop: 0
     readonly property int barMarginSide: 12

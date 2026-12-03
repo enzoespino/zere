@@ -2,6 +2,16 @@
 
 Project Zere: Hyprland (Lua) + Quickshell on CachyOS. Newest first.
 
+## 0.13.0: notch bar, simpler Bitwarden, boot settings
+- Bar style option (Settings > Bar): `Transparent` (as before) or `Notch`: three dark rounded islands (left, center, right) hanging from the top edge, with light text.
+- Settings > Boot: boot splash on/off and the minimum time it stays on screen (runs `zere splash ...` in a terminal that asks for sudo).
+- Bitwarden panel: the vault list is cached in memory while unlocked, so the panel opens at once and search is instant; each row is the entry name plus one Password button (copies it, pasted once, cleared after 30 s).
+- Greeter: a greetd error or a wrong password no longer drops to the "type your user name" prompt; the same user is retried after a short pause. `zere-session` records how each session ended in `~/.local/state/zere/session-exits.log`; `zere doctor` shows the last ones.
+- Launcher: the "right-click to pin" hint is gone (an empty pinned grid shows nothing).
+- Removed the Spotify mini player from the bar and its setting.
+- Wallpapers: only `great-wave` plus three new ones (`black-waves`, `red-sun`, `solar-burst`); the generator script is gone.
+- `tools/bisect-shell.sh` uses a private temp file for its log.
+
 ## 0.12.1: About shows the installed version
 - Settings > About finds the checkout from the zere command, the Hyprland config link, the shell config link or the system copy (before: only the zere command link, which showed "unknown" when it was a copy). Run `zere reload` after updating so the shell re-reads it.
 

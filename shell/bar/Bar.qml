@@ -1,7 +1,8 @@
-// Transparent floating bar (no background: it reads as a strip over the
-// wallpaper; text color adapts to the image, see Theme.barText).
+// Floating bar. Style "transparent": no background, it reads as a strip over the
+// wallpaper and the text color adapts to the image (see Theme.barText).
+// Style "notch": three dark rounded islands (left, center, right) hanging from the
+// top edge, with light text. Chosen in Settings > Bar.
 //   left:   workspaces
-//   left:   workspaces + Spotify mini controller
 //   center: [active extras] clock (calendar) [weather, updates, next event].
 //           The extras (do not disturb, caffeine, night light, recording) hug
 //           the clock only while they are on; hovering the clock also shows
@@ -18,6 +19,9 @@ import "../services"
 
 PanelWindow {
     id: panel
+
+    readonly property bool notch: ShellState.barStyle === "notch"
+    readonly property real padX: Theme.spaceMd
 
     // "Top" layer: a truly fullscreen window is drawn above this layer, so
     // the bar hides itself in fullscreen. With the setting "show the bar in
@@ -41,23 +45,26 @@ PanelWindow {
     Item {
         anchors.fill: parent
 
+        Island {
+            shown: panel.notch
+            x: workspaces.x - panel.padX
+            width: workspaces.width + 2 * panel.padX
+        }
+
+        Island {
+            shown: panel.notch
+            x: rightRow.x - panel.padX
+            width: rightRow.width + 2 * panel.padX
+        }
+
         // --- Left -------------------------------------------------------
 
         Workspaces {
             id: workspaces
             anchors.left: parent.left
+            anchors.leftMargin: panel.notch ? panel.padX : 0
             anchors.verticalCenter: parent.verticalCenter
             screen: panel.screen
-        }
-
-        // Spotify mini controller: between the workspaces and the date,
-        // only while there is a track (Settings > Bar "media" hides it).
-        MiniPlayer {
-            anchors.left: workspaces.right
-            anchors.leftMargin: Theme.spaceLg
-            anchors.verticalCenter: parent.verticalCenter
-            enabled: ShellState.showMedia
-            visible: ShellState.showMedia && present
         }
 
         // --- Center -----------------------------------------------------
@@ -74,6 +81,14 @@ PanelWindow {
 
             HoverHandler {
                 id: centerHover
+            }
+
+            Island {
+                shown: panel.notch
+                readonly property real leftEdge: Math.min(extras.x, clockItem.x)
+                readonly property real rightEdge: rightExtras.width > 0 ? Math.max(rightExtras.x + rightExtras.width, clockItem.x + clockItem.width) : clockItem.x + clockItem.width
+                x: leftEdge - panel.padX
+                width: rightEdge - leftEdge + 2 * panel.padX
             }
 
             Row {
@@ -179,7 +194,9 @@ PanelWindow {
         // --- Right ------------------------------------------------------
 
         Row {
+            id: rightRow
             anchors.right: parent.right
+            anchors.rightMargin: panel.notch ? panel.padX : 0
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.spaceXs
 

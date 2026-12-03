@@ -7,7 +7,7 @@
 # Usage:  ./tools/bisect-shell.sh
 set -u
 QML="$HOME/.config/quickshell/zere/shell.qml"
-LOG=/tmp/zere-bisect.log
+LOG="$(mktemp /tmp/zere-bisect.XXXXXX.log)"
 mods=(Wallpaper Launcher Notifications Osd DropdownHost Session SettingsWindow WallpaperPicker ClipboardHistory)
 
 [[ -f "$QML" ]] || { echo "Not found: $QML (is the shell installed?)" >&2; exit 1; }

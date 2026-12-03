@@ -49,6 +49,10 @@ FloatingWindow {
             ids: ["dnd", "activity", "network", "weather", "calendar"]
         },
         {
+            title: "System",
+            ids: ["boot"]
+        },
+        {
             title: "",
             ids: ["about"]
         }
@@ -70,6 +74,7 @@ FloatingWindow {
             calendar: Theme.icons.calendar,
             network: Theme.icons.wifi,
             weather: Theme.icons.cloud,
+            boot: Theme.icons.power,
             about: Theme.icons.info
         })
 
@@ -160,6 +165,10 @@ FloatingWindow {
         {
             id: "colors",
             label: "Colors"
+        },
+        {
+            id: "boot",
+            label: "Boot"
         },
         {
             id: "about",
@@ -712,6 +721,8 @@ FloatingWindow {
                         return pageWeather;
                     case "theme":
                         return pageTheme;
+                    case "boot":
+                        return pageBoot;
                     case "about":
                         return pageAbout;
                     default:
@@ -837,6 +848,30 @@ FloatingWindow {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 170
+                    text: "Bar style"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontNormal
+                    color: Theme.fg
+                }
+                Repeater {
+                    model: [["transparent", "Transparent"], ["notch", "Notch"]]
+                    Chip {
+                        required property var modelData
+                        anchors.verticalCenter: parent.verticalCenter
+                        label: modelData[1]
+                        active: ShellState.barStyle === modelData[0]
+                        onClicked: ShellState.setBarStyle(modelData[0])
+                    }
+                }
+            }
+
+            Row {
+                spacing: Theme.spaceMd
+                height: 44
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 170
                     text: "Bar over fullscreen"
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontNormal
@@ -867,26 +902,6 @@ FloatingWindow {
                     label: ShellState.showWeather ? "Shown" : "Hidden"
                     active: ShellState.showWeather
                     onClicked: ShellState.setShowWeather(!ShellState.showWeather)
-                }
-            }
-
-            Row {
-                spacing: Theme.spaceMd
-                height: 44
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 170
-                    text: "Media in the bar"
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontNormal
-                    color: Theme.fg
-                }
-
-                Chip {
-                    label: ShellState.showMedia ? "Shown" : "Hidden"
-                    active: ShellState.showMedia
-                    onClicked: ShellState.setShowMedia(!ShellState.showMedia)
                 }
             }
 
@@ -1854,6 +1869,100 @@ FloatingWindow {
                 width: parent.width
                 height: item ? item.implicitHeight : 0
                 source: "../control/BluetoothSection.qml"
+            }
+        }
+    }
+
+    // Runs a command in a terminal window that stays open until Enter (the boot commands need sudo, so they
+    // ask for the password there).
+    function runInTerminal(args) {
+        Quickshell.execDetached(["sh", "-c", 'for t in ghostty kitty alacritty foot xterm; do command -v "$t" >/dev/null 2>&1 && exec "$t" -e sh -c \'"$@"; echo; printf "Done. Press Enter to close. "; read -r _\' sh "$@"; done', "sh"].concat(args));
+    }
+
+    Component {
+        id: pageBoot
+
+        Column {
+            id: bootCol
+            width: parent ? parent.width : 0
+            spacing: Theme.spaceMd
+
+            property bool splashOn: false
+            property string hold: ""
+
+            Process {
+                id: bootProbe
+                command: ["sh", "-c", 'grep -qs "^Theme=zere" /etc/plymouth/plymouthd.conf && grep -qw splash /proc/cmdline && echo on || echo off; grep -os "zere-splash-hold [0-9]*" /etc/systemd/system/plymouth-quit.service.d/zere-hold.conf | cut -d" " -f2']
+                running: true
+                stdout: StdioCollector {
+                    onStreamFinished: {
+                        const lines = text.split("\n");
+                        bootCol.splashOn = lines[0].trim() === "on";
+                        bootCol.hold = (lines[1] || "").trim();
+                    }
+                }
+            }
+
+            SettingsTitle {
+                text: "Boot"
+            }
+
+            Row {
+                spacing: Theme.spaceMd
+                height: 44
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 170
+                    text: "Boot splash"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontNormal
+                    color: Theme.fg
+                }
+                Repeater {
+                    model: [["on", "On"], ["off", "Off"]]
+                    Chip {
+                        required property var modelData
+                        anchors.verticalCenter: parent.verticalCenter
+                        label: modelData[1]
+                        active: (modelData[0] === "on") === bootCol.splashOn
+                        onClicked: root.runInTerminal(["zere", "splash", modelData[0]])
+                    }
+                }
+            }
+
+            Row {
+                spacing: Theme.spaceMd
+                height: 44
+                visible: bootCol.splashOn
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 170
+                    text: "Minimum time shown"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontNormal
+                    color: Theme.fg
+                }
+                Repeater {
+                    model: [["off", "None"], ["2", "2 s"], ["3", "3 s"], ["5", "5 s"]]
+                    Chip {
+                        required property var modelData
+                        anchors.verticalCenter: parent.verticalCenter
+                        label: modelData[1]
+                        active: modelData[0] === (bootCol.hold === "" ? "off" : bootCol.hold)
+                        onClicked: root.runInTerminal(["zere", "splash", "hold", modelData[0]])
+                    }
+                }
+            }
+
+            Text {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                text: "The splash is the animation shown while the system starts. The minimum time keeps it on screen at least that long and only waits for what is missing, so a slow boot is not delayed more. Off is the fastest boot. A change opens a terminal that asks for your password and applies on the next boot; the buttons show the current state after reopening this page."
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSmall
+                color: Theme.fgVariant
             }
         }
     }

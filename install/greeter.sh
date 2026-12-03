@@ -32,7 +32,7 @@ pick_wallpaper() {
     *.jpg|*.jpeg|*.png|*.webp) [[ -f "$w" ]] || w="" ;;
     *) w="" ;;
   esac
-  [[ -n "$w" ]] || w="$REPO/wallpapers/aurora.jpg"
+  [[ -n "$w" ]] || w="$REPO/wallpapers/great-wave.jpg"
   printf '%s' "$w"
 }
 
@@ -116,6 +116,15 @@ case "${1:-status}" in
 [ "$1" = "--lock" ] && : > "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/zere-lock-on-start"
 [ -x /usr/share/zere/install/init-user.sh ] && /usr/share/zere/install/init-user.sh >/dev/null 2>&1
 uwsm start hyprland.desktop >/dev/null 2>&1
+rc=$?
+# Keep a short record of how the session ended (exit code, time, newest Hyprland crash report) so an
+# unexpected return to the login screen can be explained: see `zere doctor` / ~/.local/state/zere/session-exits.log
+{
+  d="${XDG_STATE_HOME:-$HOME/.local/state}/zere"; mkdir -p "$d"
+  c="$(ls -t "$HOME"/.cache/hyprland/hyprlandCrashReport*.txt 2>/dev/null | head -n 1)"
+  printf "%s exit=%s crash=%s\n" "$(date "+%F %T")" "$rc" "${c:-none}" >> "$d/session-exits.log"
+  tail -n 50 "$d/session-exits.log" > "$d/session-exits.log.tmp" && mv "$d/session-exits.log.tmp" "$d/session-exits.log"
+} 2>/dev/null
 # Logout: keep the console blank until the greeter is back (no text flash).
 { printf "\033[2J\033[H\033[?25l"; setterm -foreground black -background black -cursor off; } 2>/dev/null
 exit 0

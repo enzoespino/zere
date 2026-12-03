@@ -57,6 +57,21 @@ Item {
         Greetd.createSession(n);
     }
 
+    // Cancel what greetd has open and start a new attempt for the same user. The pause lets greetd finish the
+    // cancel: asking for a new session while the old one is still closing is what returned an error.
+    property int retries: 0
+    function restart() {
+        phase = "wait";
+        Greetd.cancelSession();
+        retryTimer.restart();
+    }
+
+    Timer {
+        id: retryTimer
+        interval: 250
+        onTriggered: Greetd.createSession(root.userName)
+    }
+
     function submitPassword() {
         phase = "wait";
         Greetd.respond(input.text);
@@ -123,6 +138,7 @@ Item {
                 return;
             }
             if (responseRequired) {
+                root.retries = 0;
                 root.prompt = message.replace(/:\s*$/, "");
                 root.echoInput = echoResponse;
                 root.phase = "password";
@@ -133,12 +149,9 @@ Item {
 
         function onAuthFailure(message) {
             root.errorText = message !== "" ? message : "Authentication failed";
-            Greetd.cancelSession();
             input.text = "";
-            root.phase = "password";
             // Start over with the same user so a retry asks for the password again.
-            Greetd.createSession(root.userName);
-            root.phase = "wait";
+            root.restart();
         }
 
         function onReadyToLaunch() {
@@ -151,7 +164,15 @@ Item {
             root.leaving = false;
             launchTimer.stop();
             root.errorText = error;
-            root.phase = "user";
+            // A greetd error is usually a hiccup (a session still closing): ask for the password again
+            // for the same user instead of dropping back to the "type your user name" prompt. That prompt
+            // only appears when there is no user list or the error repeats.
+            if (root.users.length > 0 && root.userName !== "" && root.retries < 2) {
+                root.retries++;
+                root.restart();
+            } else {
+                root.phase = "user";
+            }
         }
     }
 

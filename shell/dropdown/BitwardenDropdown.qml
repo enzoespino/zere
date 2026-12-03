@@ -20,8 +20,18 @@ Item {
     property string mode: "checking"
     property string message: ""
     property bool busy: false
-    property var items: []
     property string query: ""
+    // Entries shown: the cached vault filtered by the search text (instant, no `bw` call per keystroke).
+    readonly property var items: {
+        const q = query.trim().toLowerCase();
+        const src = ShellState.bwCache;
+        const out = [];
+        for (let i = 0; i < src.length && out.length < 8; i++) {
+            if (q === "" || src[i].name.toLowerCase().indexOf(q) !== -1 || src[i].user.toLowerCase().indexOf(q) !== -1)
+                out.push(src[i]);
+        }
+        return out;
+    }
 
     readonly property bool unlocked: ShellState.bwSession !== ""
 
@@ -39,6 +49,8 @@ Item {
         unlockProc.running = true;
     }
 
+    // Reload the vault list in the background (`bw list items`, about a second). The panel already shows the
+    // cached list meanwhile.
     function search() {
         if (!listProc.running) {
             ShellState.bwTouch();
@@ -46,22 +58,37 @@ Item {
         }
     }
 
-    function copy(id, what) {
+    // Copy a password (taken from the cached list: instant). It is pasted once and cleared after 30 s.
+    function copyPassword(pw) {
         ShellState.bwTouch();
-        copyProc.command = ["sh", "-c", 'v="$(bw get "$2" "$1" --nointeraction)" || exit 1; printf %s "$v" | wl-copy' + (what === "password" ? " --paste-once" : "") + '; (sleep 30; wl-copy --clear) >/dev/null 2>&1 &', "sh", id, what];
-        copyProc.running = false;
-        copyProc.running = true;
+        if (pw === "")
+            return;
+        Quickshell.execDetached({
+            command: ["sh", "-c", 'printf %s "$ZERE_BW_COPY" | wl-copy --paste-once; (sleep 30; wl-copy --clear) >/dev/null 2>&1 &'],
+            environment: ({
+                    ZERE_BW_COPY: pw
+                })
+        });
         ShellState.closeDropdown();
     }
 
     function lock() {
         ShellState.bwSession = "";
-        items = [];
+        ShellState.bwCache = [];
         Quickshell.execDetached(["bw", "lock"]);
         mode = "locked";
     }
 
-    Component.onCompleted: refresh()
+    Component.onCompleted: {
+        // Already unlocked in this session: show the cached list now and refresh it only when it is old.
+        if (ShellState.bwSession !== "") {
+            mode = "unlocked";
+            if (ShellState.bwCache.length === 0 || Date.now() - ShellState.bwCacheAt > 60000)
+                search();
+        } else {
+            refresh();
+        }
+    }
 
     // `bw status` works without a session: unauthenticated | locked | unlocked
     Process {
@@ -248,7 +275,7 @@ Item {
 
     Process {
         id: listProc
-        command: root.query.trim() === "" ? ["bw", "list", "items", "--nointeraction"] : ["bw", "list", "items", "--search", root.query.trim(), "--nointeraction"]
+        command: ["bw", "list", "items", "--nointeraction"]
         environment: ({
                 BW_SESSION: ShellState.bwSession
             })
@@ -257,7 +284,7 @@ Item {
                 try {
                     const all = JSON.parse(text);
                     const out = [];
-                    for (let i = 0; i < all.length && out.length < 8; i++) {
+                    for (let i = 0; i < all.length; i++) {
                         const it = all[i];
                         if (!it.login)
                             continue;
@@ -265,30 +292,20 @@ Item {
                             id: it.id,
                             name: it.name || "?",
                             user: it.login.username || "",
-                            totp: !!it.login.totp
+                            pw: it.login.password || ""
                         });
                     }
-                    root.items = out;
+                    out.sort((a, b) => a.name.toLowerCase() < b.name.toLowerCase() ? -1 : 1);
+                    ShellState.bwCache = out;
+                    ShellState.bwCacheAt = Date.now();
                 } catch (e) {
                     // Session expired or the vault was locked elsewhere.
                     ShellState.bwSession = "";
+                    ShellState.bwCache = [];
                     root.mode = "locked";
                 }
             }
         }
-    }
-
-    Process {
-        id: copyProc
-        environment: ({
-                BW_SESSION: ShellState.bwSession
-            })
-    }
-
-    Timer {
-        id: debounce
-        interval: 250
-        onTriggered: root.search()
     }
 
     Column {
@@ -442,19 +459,16 @@ Item {
                 color: Theme.fg
                 clip: true
                 focus: root.mode === "unlocked"
-                onTextChanged: {
-                    root.query = text;
-                    debounce.restart();
-                }
+                onTextChanged: root.query = text
                 Keys.onReturnPressed: {
                     if (root.items.length > 0)
-                        root.copy(root.items[0].id, "password");
+                        root.copyPassword(root.items[0].pw);
                 }
 
                 Text {
                     visible: searchField.text === ""
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "Search…  (Enter copies the first password)"
+                    text: "Search…  (Enter copies the first one)"
                     font: searchField.font
                     color: Theme.fgVariant
                 }
@@ -468,7 +482,7 @@ Item {
                 id: row
                 required property var modelData
                 width: col.width
-                height: 44
+                height: 40
                 radius: Theme.radiusMedium
                 color: rowArea.containsMouse ? Theme.hover : "transparent"
 
@@ -476,52 +490,30 @@ Item {
                     id: rowArea
                     anchors.fill: parent
                     hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.copy(row.modelData.id, "password")
                 }
 
-                Column {
+                Text {
                     anchors.left: parent.left
                     anchors.leftMargin: Theme.spaceSm
-                    anchors.right: actions.left
+                    anchors.right: copyChip.left
+                    anchors.rightMargin: Theme.spaceSm
                     anchors.verticalCenter: parent.verticalCenter
-                    Text {
-                        width: parent.width
-                        elide: Text.ElideRight
-                        text: row.modelData.name
-                        textFormat: Text.PlainText
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontNormal
-                        color: Theme.fg
-                    }
-                    Text {
-                        width: parent.width
-                        elide: Text.ElideRight
-                        text: row.modelData.user
-                        textFormat: Text.PlainText
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSmall
-                        color: Theme.fgVariant
-                    }
+                    elide: Text.ElideRight
+                    text: row.modelData.name
+                    textFormat: Text.PlainText
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontNormal
+                    color: Theme.fg
                 }
 
-                Row {
-                    id: actions
+                Chip {
+                    id: copyChip
                     anchors.right: parent.right
                     anchors.rightMargin: Theme.spaceSm
                     anchors.verticalCenter: parent.verticalCenter
-                    spacing: Theme.spaceXs
-                    Chip {
-                        height: 26
-                        label: "User"
-                        onClicked: root.copy(row.modelData.id, "username")
-                    }
-                    Chip {
-                        height: 26
-                        visible: row.modelData.totp
-                        label: "2FA"
-                        onClicked: root.copy(row.modelData.id, "totp")
-                    }
+                    height: 26
+                    label: "Password"
+                    onClicked: root.copyPassword(row.modelData.pw)
                 }
             }
         }

@@ -49,7 +49,9 @@ if have ruff; then ruff check "${PY[@]}" && ok ruff || bad ruff
 else note "ruff not installed (sudo pacman -S ruff)"; fi
 
 step "Unit tests"
-python3 -W error -m unittest discover -s tests >/tmp/zere-tests.log 2>&1 && ok "tests" || { cat /tmp/zere-tests.log; bad tests; }
+TLOG="$(mktemp)"
+python3 -W error -m unittest discover -s tests >"$TLOG" 2>&1 && ok "tests" || { cat "$TLOG"; bad tests; }
+rm -f "$TLOG"
 
 step "QML lint (tools/qml_lint.py)"
 python3 -I tools/qml_lint.py && ok "qml_lint" || bad "qml_lint"

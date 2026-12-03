@@ -16,7 +16,7 @@ animated dots, and small power buttons at the bottom right.
   the name to change user).
 - The greeter is self-contained (`greeter/GreeterTheme.qml`): it runs before any
   session exists, so it cannot use your wallpaper or palette. The wallpaper is
-  copied to `/usr/share/zere-greeter/wallpaper.jpg` (aurora by default; replace
+  copied to `/usr/share/zere-greeter/wallpaper.jpg` (great-wave by default; replace
   that file to change it).
 
 ## Users and wallpapers
@@ -84,3 +84,10 @@ Run `zere sync-system` after updating the repo so new users get the latest versi
   (quoting is lost; the user's shell may be fish), so the greeter launches one script,
   `/usr/local/bin/zere-session`. A bracket error such as "`[: missing ]`" on the console after
   typing the password means the old inline command is still installed: run `zere greeter on` again.
+
+## When a session ends by itself
+
+`/usr/local/bin/zere-session` appends one line per session to `~/.local/state/zere/session-exits.log`: time, exit code of
+`uwsm start` and the newest Hyprland crash report (`~/.cache/hyprland/hyprlandCrashReport*.txt`). `zere doctor` prints the last
+five. A crash report next to a return to the login screen means Hyprland crashed (on NVIDIA, check suspend/resume first);
+`exit=0` and no report means the session was closed on purpose (logout, `hyprctl dispatch exit`).

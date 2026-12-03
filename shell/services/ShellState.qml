@@ -29,6 +29,8 @@ Singleton {
     property bool dnd: false
     // Keep the top bar visible above fullscreen windows (Settings > Appearance).
     property bool barInFullscreen: false
+    // "transparent" (no background) or "notch" (dark rounded islands hanging from the top edge).
+    property string barStyle: "transparent"
     // Bar widgets right of the clock (Settings > Appearance).
     property bool showWeather: true
     // Material: frostedLight | frosted | frostedDeep | paperLight | paper.
@@ -48,7 +50,6 @@ Singleton {
     property int tempCrit: 90
     // Accent color override "#rrggbb" ("" = colors come from the wallpaper).
     property string accent: ""
-    property bool showMedia: true
     // Desktop-entry ids pinned in the launcher grid (max maxPinned).
     property var pinned: []
     // Launcher grid size: 3, 6 or 9 tiles (Settings > General).
@@ -67,6 +68,10 @@ Singleton {
     property string bwSession: ""
     // Last email typed in the Bitwarden login form (memory only).
     property string bwEmail: ""
+    // Vault entries kept in memory while unlocked ([{id, name, user, pw}]), so the panel opens at once. Cleared on lock
+    // and by the auto-lock timer below. The session key already gives access to the whole vault, so this adds no new exposure.
+    property var bwCache: []
+    property double bwCacheAt: 0
     function bwTouch() {
         bwLockTimer.restart();
     }
@@ -76,6 +81,7 @@ Singleton {
         running: bwSession !== ""
         onTriggered: {
             bwSession = "";
+            bwCache = [];
             Quickshell.execDetached(["bw", "lock"]);
         }
     }
@@ -592,6 +598,7 @@ Singleton {
         }
         dnd = data.dnd === true;
         barInFullscreen = data.bar_in_fullscreen === true;
+        barStyle = data.bar_style === "notch" ? "notch" : "transparent";
         showWeather = data.show_weather !== false;
         style = styleNames.indexOf(data.style === "frosted" ? "glass" : data.style) >= 0 ? (data.style === "frosted" ? "glass" : data.style) : (profile === "vm" ? "paper" : "glass");
         accentNone = data.accent_none === true;
@@ -602,7 +609,6 @@ Singleton {
         tempSound = data.temp_sound !== false;
         tempWarn = Number.isInteger(data.temp_warn) ? data.temp_warn : 80;
         tempCrit = Number.isInteger(data.temp_crit) ? data.temp_crit : 90;
-        showMedia = data.show_media !== false;
         accent = typeof data.accent === "string" && /^#[0-9a-fA-F]{6}$/.test(data.accent) ? data.accent : "";
         launcherSlots = [3, 6, 9].indexOf(data.launcher_slots) >= 0 ? data.launcher_slots : 6;
         barTextMode = ["light", "dark"].indexOf(data.bar_text_mode) >= 0 ? data.bar_text_mode : "auto";
@@ -628,6 +634,7 @@ Singleton {
             wallpapers: wallpapers,
             dnd: dnd,
             bar_in_fullscreen: barInFullscreen,
+            bar_style: barStyle,
             show_weather: showWeather,
             style: style,
             show_activity: showActivity,
@@ -635,7 +642,6 @@ Singleton {
             temp_sound: tempSound,
             temp_warn: tempWarn,
             temp_crit: tempCrit,
-            show_media: showMedia,
             accent: accent,
             accent_none: accentNone,
             blur_size: blurSize,
@@ -831,8 +837,8 @@ Singleton {
         save();
     }
 
-    function setShowMedia(v) {
-        showMedia = v;
+    function setBarStyle(v) {
+        barStyle = v === "notch" ? "notch" : "transparent";
         save();
     }
 

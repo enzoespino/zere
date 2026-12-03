@@ -124,7 +124,7 @@ Scope {
         panelWidth: 440
         panelHeight: {
             if (gridMode)
-                return bodyTop + (pinnedEntries.length > 0 ? gridHeight : 36) + Theme.spaceMd;
+                return bodyTop + (pinnedEntries.length > 0 ? gridHeight : 0) + Theme.spaceMd;
             return bodyTop + (results.length > 0 ? Math.min(results.length, 8) * 52 + Theme.spaceMd : 0);
         }
         onDismissed: root.open = false
@@ -295,19 +295,6 @@ Scope {
                 NumberAnimation {
                     duration: Theme.animMedium
                 }
-            }
-
-            // Hint when nothing is pinned yet.
-            Text {
-                visible: panel.pinnedEntries.length === 0
-                width: parent.width
-                height: 36
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                text: "Right-click an app in the results to pin it"
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontNormal
-                color: Theme.fgVariant
             }
 
             Grid {
