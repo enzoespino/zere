@@ -81,6 +81,3 @@ Running daily on a CachyOS desktop (Hyprland and Quickshell versions in `version
 ## License
 
 GPL-3.0. See `LICENSE`.
-
-
-GPL-3.0. See `LICENSE`.
