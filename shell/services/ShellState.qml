@@ -50,6 +50,7 @@ Singleton {
     property int tempCrit: 90
     // Accent color override "#rrggbb" ("" = colors come from the wallpaper).
     property string accent: ""
+    property bool showMedia: true
     // Desktop-entry ids pinned in the launcher grid (max maxPinned).
     property var pinned: []
     // Launcher grid size: 3, 6 or 9 tiles (Settings > General).
@@ -609,6 +610,7 @@ Singleton {
         tempSound = data.temp_sound !== false;
         tempWarn = Number.isInteger(data.temp_warn) ? data.temp_warn : 80;
         tempCrit = Number.isInteger(data.temp_crit) ? data.temp_crit : 90;
+        showMedia = data.show_media !== false;
         accent = typeof data.accent === "string" && /^#[0-9a-fA-F]{6}$/.test(data.accent) ? data.accent : "";
         launcherSlots = [3, 6, 9].indexOf(data.launcher_slots) >= 0 ? data.launcher_slots : 6;
         barTextMode = ["light", "dark"].indexOf(data.bar_text_mode) >= 0 ? data.bar_text_mode : "auto";
@@ -642,6 +644,7 @@ Singleton {
             temp_sound: tempSound,
             temp_warn: tempWarn,
             temp_crit: tempCrit,
+            show_media: showMedia,
             accent: accent,
             accent_none: accentNone,
             blur_size: blurSize,
@@ -834,6 +837,11 @@ Singleton {
 
     function setShowWeather(v) {
         showWeather = v;
+        save();
+    }
+
+    function setShowMedia(v) {
+        showMedia = v;
         save();
     }
 

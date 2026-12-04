@@ -2,6 +2,11 @@
 
 Project Zere: Hyprland (Lua) + Quickshell on CachyOS. Newest first.
 
+## 0.13.1: mini player back, Spotify tray icon hidden
+- The Spotify mini player and its setting (Settings > Bar > Media in the bar) are back.
+- The Spotify app's own icon in the system tray (right side of the bar) is hidden.
+- Wallpapers: the three new ones are now the landscape versions (`solar-burst`, `space-forest`, `red-sun`); `black-waves` is replaced by `space-forest`.
+
 ## 0.13.0: notch bar, simpler Bitwarden, boot settings
 - Bar style option (Settings > Bar): `Transparent` (as before) or `Notch`: three dark rounded islands (left, center, right) hanging from the top edge, with light text.
 - Settings > Boot: boot splash on/off and the minimum time it stays on screen (runs `zere splash ...` in a terminal that asks for sudo).

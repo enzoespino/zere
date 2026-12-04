@@ -905,6 +905,26 @@ FloatingWindow {
                 }
             }
 
+            Row {
+                spacing: Theme.spaceMd
+                height: 44
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 170
+                    text: "Media in the bar"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontNormal
+                    color: Theme.fg
+                }
+
+                Chip {
+                    label: ShellState.showMedia ? "Shown" : "Hidden"
+                    active: ShellState.showMedia
+                    onClicked: ShellState.setShowMedia(!ShellState.showMedia)
+                }
+            }
+
             SettingsToggle {
                 label: "Activity in the bar"
                 checked: ShellState.showActivity

@@ -2,7 +2,7 @@
 // wallpaper and the text color adapts to the image (see Theme.barText).
 // Style "notch": three dark rounded islands (left, center, right) hanging from the
 // top edge, with light text. Chosen in Settings > Bar.
-//   left:   workspaces
+//   left:   workspaces + Spotify mini controller
 //   center: [active extras] clock (calendar) [weather, updates, next event].
 //           The extras (do not disturb, caffeine, night light, recording) hug
 //           the clock only while they are on; hovering the clock also shows
@@ -65,6 +65,16 @@ PanelWindow {
             anchors.leftMargin: panel.notch ? panel.padX : 0
             anchors.verticalCenter: parent.verticalCenter
             screen: panel.screen
+        }
+
+        // Spotify mini controller: between the workspaces and the date,
+        // only while there is a track (Settings > Bar "media" hides it).
+        MiniPlayer {
+            anchors.left: workspaces.right
+            anchors.leftMargin: Theme.spaceLg
+            anchors.verticalCenter: parent.verticalCenter
+            enabled: ShellState.showMedia
+            visible: ShellState.showMedia && present
         }
 
         // --- Center -----------------------------------------------------

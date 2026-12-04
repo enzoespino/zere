@@ -20,6 +20,10 @@ Row {
             id: entry
             required property var modelData
 
+            // The Spotify app puts its own icon in the tray; the bar already has the
+            // mini player, so that icon is hidden (hidden items take no space in the Row).
+            visible: !/spotify/i.test(String(modelData.id) + " " + String(modelData.title))
+
             implicitWidth: 18
             implicitHeight: 18
 
