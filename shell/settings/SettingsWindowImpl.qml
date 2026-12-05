@@ -1909,16 +1909,18 @@ FloatingWindow {
 
             property bool splashOn: false
             property string hold: ""
+            property bool retain: false
 
             Process {
                 id: bootProbe
-                command: ["sh", "-c", 'grep -qs "^Theme=zere" /etc/plymouth/plymouthd.conf && grep -qw splash /proc/cmdline && echo on || echo off; grep -os "zere-splash-hold [0-9]*" /etc/systemd/system/plymouth-quit.service.d/zere-hold.conf | cut -d" " -f2']
+                command: ["sh", "-c", 'grep -qs "^Theme=zere" /etc/plymouth/plymouthd.conf && grep -qw splash /proc/cmdline && echo on || echo off; grep -os "zere-splash-hold [0-9]*" /etc/systemd/system/plymouth-quit.service.d/zere-hold.conf | cut -d" " -f2; test -f /etc/systemd/system/plymouth-quit.service.d/zere-retain.conf && echo retain']
                 running: true
                 stdout: StdioCollector {
                     onStreamFinished: {
                         const lines = text.split("\n");
                         bootCol.splashOn = lines[0].trim() === "on";
-                        bootCol.hold = (lines[1] || "").trim();
+                        bootCol.hold = (lines[1] || "").trim() === "retain" ? "" : (lines[1] || "").trim();
+                        bootCol.retain = lines.indexOf("retain") >= 0;
                     }
                 }
             }
@@ -1976,10 +1978,54 @@ FloatingWindow {
                 }
             }
 
+            Row {
+                spacing: Theme.spaceMd
+                height: 44
+                visible: bootCol.splashOn
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 170
+                    text: "Keep image until login"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontNormal
+                    color: Theme.fg
+                }
+                Repeater {
+                    model: [["off", "Off"], ["on", "On"]]
+                    Chip {
+                        required property var modelData
+                        anchors.verticalCenter: parent.verticalCenter
+                        label: modelData[1]
+                        active: (modelData[0] === "on") === bootCol.retain
+                        onClicked: root.runInTerminal(["zere", "splash", "retain", modelData[0]])
+                    }
+                }
+            }
+
+            Row {
+                spacing: Theme.spaceMd
+                height: 44
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 170
+                    text: "Splash does not show?"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontNormal
+                    color: Theme.fg
+                }
+                Chip {
+                    anchors.verticalCenter: parent.verticalCenter
+                    label: "Create report"
+                    onClicked: root.runInTerminal(["zere", "splash", "doctor"])
+                }
+            }
+
             Text {
                 width: parent.width
                 wrapMode: Text.WordWrap
-                text: "The splash is the animation shown while the system starts. The minimum time keeps it on screen at least that long and only waits for what is missing, so a slow boot is not delayed more. Off is the fastest boot. A change opens a terminal that asks for your password and applies on the next boot; the buttons show the current state after reopening this page."
+                text: "The splash is the animation shown while the system starts. The minimum time keeps it on screen at least that long and only waits for what is missing, so a slow boot is not delayed more. Off is the fastest boot. \"Keep image until login\" leaves the last picture on screen instead of flashing the text console (experimental, undo with Off). \"Create report\" writes a file about the boot to send when the splash does not show. A change opens a terminal that asks for your password and applies on the next boot; the buttons show the current state after reopening this page."
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSmall
                 color: Theme.fgVariant

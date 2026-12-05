@@ -14,7 +14,7 @@
 #   updates-count  print `repo=N aur=M` pending updates (for the bar; never fails)
 #   autostart on|off|status  start Hyprland automatically after logging in on tty1
 #   greeter on|off|status|wallpaper|fast on|off  Zere login screen (greetd) on/off, or refresh its wallpaper
-#   splash on|off|status|test|hold N  boot splash (Plymouth, the Zere eye); edits initramfs, run it yourself
+#   splash on|off|status|test|hold N|retain on|off|doctor  boot splash (Plymouth, the Zere eye); edits initramfs, run it yourself
 #   banner [on|off]  terminal banner (the eye + info) when a terminal opens (fish)
 #   stats [--light]  system snapshot as JSON (used by the Activity dropdown)
 #   ai [args]      run the AI command (default: gemini CLI); also SUPER+A

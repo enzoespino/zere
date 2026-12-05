@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Project Zere · boot splash (Plymouth theme "zere-k-ripples", the eye animation).
 #
-# Usage: install/splash.sh status|on|off|test|hold|nvidia-on|nvidia-off      (also: zere splash ...)
+# Usage: install/splash.sh status|on|off|test|hold|retain|doctor|nvidia-on|nvidia-off      (also: zere splash ...)
 #   status   show whether plymouth, the theme and the initramfs hook are in place
 #   on       install plymouth (if missing), install the theme, make it the default,
 #            rebuild the initramfs and add `splash` to the kernel command line
 #   hold [N|off]   keep the splash visible at least N seconds from its start (waits only the remainder; default off)
+#   retain [on|off]  keep the last splash picture on screen until the login screen draws (no console flash in between)
+#   doctor   write a report about the boot (initramfs, units, timings) to send when the splash does not show
 #   nvidia-on/off  load the NVIDIA modules in the initramfs (needed on many NVIDIA PCs for the splash to draw)
 #   off      go back to the distribution's default theme (the `splash` parameter stays, harmless)
 #
@@ -118,6 +120,7 @@ case "${1:-status}" in
       echo "disk: not encrypted"
     fi
     "$0" hold status
+    "$0" retain status
     grep -qw splash /proc/cmdline && echo "kernel command line: has splash" || echo "kernel command line: no splash"
     ;;
   on)
@@ -208,6 +211,71 @@ case "${1:-status}" in
         say "Done. The splash now stays at least $arg s (only the missing part is waited). Reboot to see it." ;;
     esac
     ;;
+  retain)
+    # `plymouth quit` closes the splash and shows the text console until the login screen is drawn (the short
+    # "terminal flash"). `--retain-splash` keeps the last picture on screen instead. Off by default: whether the
+    # picture really survives depends on the GPU driver (untested on NVIDIA), so it is opt-in and reversible.
+    unit=/etc/systemd/system/plymouth-quit.service.d/zere-retain.conf
+    arg="${2:-status}"
+    case "$arg" in
+      on)
+        sudo mkdir -p "$(dirname "$unit")"
+        printf '# Zere: keep the last splash picture until the login screen draws. Undo: zere splash retain off\n[Service]\nExecStart=\nExecStart=-/usr/bin/plymouth quit --retain-splash\n' | sudo tee "$unit" >/dev/null
+        sudo systemctl daemon-reload; sync
+        say "Done. Reboot. If the screen shows garbage or stays black after the splash, from a text console (Ctrl+Alt+F3): zere splash retain off" ;;
+      off)
+        sudo rm -f "$unit"
+        sudo rmdir /etc/systemd/system/plymouth-quit.service.d 2>/dev/null || true
+        sudo systemctl daemon-reload; sync
+        say "Removed. The splash closes normally." ;;
+      *) if [[ -f $unit ]]; then echo "splash retain: on"; else echo "splash retain: off"; fi ;;
+    esac
+    ;;
+  doctor)
+    # Everything needed to tell WHY the splash does not show, in one file. Read-only (sudo is used only to read /boot
+    # and the journal). Contains kernel/boot lines and unit names; it can include your user name from the login logs.
+    out="${XDG_STATE_HOME:-$HOME/.local/state}/zere/splash-report.txt"
+    mkdir -p "$(dirname "$out")"
+    sec() { printf '\n===== %s =====\n' "$*"; }
+    {
+      echo "Project Zere splash report, $(date '+%F %T'), zere $(cat "$REPO/VERSION" 2>/dev/null)"
+      sec "uname"; uname -srm
+      sec "plymouth"; plymouthd --version 2>&1 | head -n 2 || true
+      sec "zere splash status"; "$0" status 2>&1 || true
+      sec "kernel command line"; cat /proc/cmdline
+      sec "/etc/plymouth/plymouthd.conf"; cat /etc/plymouth/plymouthd.conf 2>&1 || true
+      sec "installed theme vs repository theme"; diff -rq "$SRC" "$DST" 2>&1 && echo "identical" || true
+      sec "mkinitcpio settings"; grep -H -E '^[[:space:]]*(HOOKS|MODULES|FILES)' /etc/mkinitcpio.conf /etc/mkinitcpio.conf.d/*.conf 2>/dev/null || true
+      sec "initramfs images"
+      sudo sh -c 'ls -la /boot/initramfs-linux-*.img 2>&1' || true
+      imgs="$(sudo sh -c 'ls /boot/initramfs-linux-*.img 2>/dev/null' | grep -v fallback || true)"
+      for img in $imgs; do
+        echo "-- $img"
+        listing="$(sudo lsinitcpio "$img" 2>/dev/null || true)"
+        printf 'theme files: %s\nnvidia modules: %s\nplymouth binaries: %s\nzere hold/nvidia drop-ins: %s\n' \
+          "$(grep -c "themes/$THEME" <<<"$listing")" "$(grep -c 'nvidia' <<<"$listing")" \
+          "$(grep -c 'plymouth' <<<"$listing")" "$(grep -c 'zere-' <<<"$listing")"
+        tmp="$(mktemp -d)"
+        ( cd "$tmp" && sudo lsinitcpio -x "$img" >/dev/null 2>&1 || true )
+        s="$tmp/usr/share/plymouth/themes/$THEME/zere.script"
+        if sudo test -f "$s"; then
+          echo "script inside the initramfs declares frames: $(sudo grep -c '^frames = \[\];' "$s")  (1 = fixed script)"
+          echo "script identical to the repository one: $(sudo cmp -s "$s" "$SRC/zere.script" && echo yes || echo NO)"
+        else echo "script inside the initramfs: NOT FOUND"; fi
+        sudo rm -rf "$tmp"
+      done
+      sec "drop-ins"; for f in /etc/systemd/system/plymouth-quit.service.d/*.conf /etc/systemd/system/plymouth-start.service.d/*.conf; do [[ -f $f ]] && { echo "-- $f"; cat "$f"; }; done 2>/dev/null
+      sec "plymouth-quit.service"; systemctl cat plymouth-quit.service 2>&1 | head -n 30
+      sec "greetd ordering"; systemctl show greetd.service -p After -p Before -p Conflicts -p Wants 2>&1 || true
+      sec "boot timeline (plymouth, greetd), seconds since boot"
+      sudo journalctl -b -o short-monotonic --no-pager -u plymouth-start -u plymouth-quit -u plymouth-quit-wait -u greetd 2>&1 | head -n 40 || true
+      sec "display driver timeline (kernel)"
+      sudo journalctl -k -b -o short-monotonic --no-pager 2>/dev/null | grep -i -E 'simpledrm|nvidia-drm|nvidia_drm|amdgpu|efifb|fb0|\[drm\]|plymouth' | head -n 40 || true
+      sec "plymouth boot duration cache"; cat /var/lib/plymouth/boot-duration 2>&1 | head -n 3 || true
+    } >"$out" 2>&1
+    say "Report written to $out"
+    say "Read it before sharing (it can contain your user name) and send it if the splash still does not show."
+    ;;
   nvidia-on)
     # Plymouth needs a display driver inside the initramfs. Seen on a real PC (journal, seconds since boot):
     #   3.5 simpledrm (firmware framebuffer) -> 3.7 plymouth starts on it -> 4.9 nvidia-drm loads and takes the
@@ -237,5 +305,5 @@ case "${1:-status}" in
     say "Restoring the default theme"
     sudo plymouth-set-default-theme -R --reset || sudo plymouth-set-default-theme -R bgrt
     ;;
-  *) echo "Usage: $0 status|on|off|test|hold|nvidia-on|nvidia-off"; exit 1 ;;
+  *) echo "Usage: $0 status|on|off|test|hold|retain|doctor|nvidia-on|nvidia-off"; exit 1 ;;
 esac

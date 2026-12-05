@@ -2,6 +2,13 @@
 
 Project Zere: Hyprland (Lua) + Quickshell on CachyOS. Newest first.
 
+## 0.13.2: boot splash fix, report and retain option, black-waves back
+- **Boot splash: the likely cause of the black screen is fixed.** The 0.34 theme script filled its frame list from inside a function without declaring it first, so the list was empty and nothing was drawn. After updating, run `zere splash on` once so the initramfs gets the fixed theme.
+- `zere splash doctor` writes a boot report (initramfs contents, units, timeline) to `~/.local/state/zere/splash-report.txt`.
+- `zere splash retain on|off`: keep the last splash picture until the login screen draws (experimental, off by default). Settings > Boot has both, plus a "Create report" button.
+- `tests/test_plymouth_script.py` catches that kind of mistake; `docs/SPLASH.md` lists the commands.
+- `black-waves` is bundled again (it was dropped by mistake in 0.13.1).
+
 ## 0.13.1: mini player back, Spotify tray icon hidden
 - The Spotify mini player and its setting (Settings > Bar > Media in the bar) are back.
 - The Spotify app's own icon in the system tray (right side of the bar) is hidden.

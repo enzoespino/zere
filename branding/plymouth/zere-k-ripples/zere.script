@@ -17,6 +17,9 @@ lw = lh / 0.87879;
 # Frames are decoded lazily: loading all 86 PNGs up front took ~1 s before the first picture.
 # Now frame 0 is on screen at once and the rest load one per refresh tick, always ahead of playback
 # (the animation consumes one frame per DIV ticks).
+# `frames` must exist as a global BEFORE any function assigns to it: in Plymouth script an assignment inside a
+# function to a name that is not already global creates a local, which is lost on return (the picture stayed empty).
+frames = [];
 loaded = 0;
 fun load_one() {
     if (loaded < INTRO + LOOP) {
