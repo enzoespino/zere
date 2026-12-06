@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Screenshots for Project Zere.
+# Screenshots for Zere.
 #   zere-screenshot region-clip   region -> clipboard
 #   zere-screenshot region-file   region -> file (and clipboard)
 #   zere-screenshot full-file     full screen -> file (and clipboard)

@@ -1,4 +1,4 @@
-# matugen configuration for Project Zere.
+# matugen configuration for Zere.
 # matugen only extracts the wallpaper's SOURCE color; bin/zere-theme turns it
 # into the (darkened) accent. The gray palette is fixed.
 [config]

@@ -2,6 +2,13 @@
 
 Project Zere: Hyprland (Lua) + Quickshell on CachyOS. Newest first.
 
+## 0.14.0: Zere, wallpaper picker, lock-screen user switch
+- **The project is now called Zere** (it was "Project Zere"). Texts, docs, the folder and tarball names (`zere-vX.Y.Z.tar.gz`) and the repository URL in the docs change; the `zere` command and every internal path (`~/.config/zere`, `/usr/share/zere`, `zere-session`) stay as they were, so nothing on an installed machine needs redoing.
+- **Wallpaper picker:** 16:9 cards over a live preview of the wallpaper it would apply, a mark on the one in use, it opens on that one, Home/End/R (random) keys, "Open folder", and a position counter. Cards use cached 480x270 thumbnails made by the new `bin/zere-thumbs` (at start and on open; ~0.1 s when nothing changed), so it opens instantly; the full picture loads for the preview only after you rest on a card. Fewer cards are built at once (7 instead of 11).
+- **Lock screen:** Suspend removed from its power menu (laptops still suspend on idle through hypridle). The other users of the machine are listed bottom-left like on the login screen: click one to jump to their session, or, if they have none, to open a login screen on its own console (`zere-greeter-switch.service`, installed by `zere greeter on`, with a polkit rule). Untested on real hardware.
+- **Wallpapers:** only `great-wave` stays of the old set; nine new ones (`wave-lines`, `topo-dark`, `koi-maple`, `balloon-sky`, `neon-purple`, `cerberus`, `crimson-blade`, `mecha-lines-light`, `mecha-lines-red`, all 2560x1440). Their licenses are not recorded; see `wallpapers/README.md` before making the repository public.
+- `tests/test_thumbs.py`; the thumbnail tool is linked by the installer (an installed machine finds it next to `zere` without reinstalling).
+
 ## 0.13.2: boot splash fix, report and retain option, black-waves back
 - **Boot splash: the likely cause of the black screen is fixed.** The 0.34 theme script filled its frame list from inside a function without declaring it first, so the list was empty and nothing was drawn. After updating, run `zere splash on` once so the initramfs gets the fixed theme.
 - `zere splash doctor` writes a boot report (initramfs contents, units, timeline) to `~/.local/state/zere/splash-report.txt`.

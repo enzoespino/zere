@@ -1,5 +1,5 @@
 // Updates dropdown: how many updates are pending (repo / AUR) and buttons to
-// update the system or Project Zere itself in a terminal.
+// update the system or Zere itself in a terminal.
 //   Update system -> `zere upgrade`   (pacman -Syu and AUR, with snapshot)
 //   Update Zere   -> `zere update`    (pull the repo and reinstall the config)
 // The terminal comes from ZERE_TERMINAL (default ghostty).

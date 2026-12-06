@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Screen recording for Project Zere (toggle: run again to stop).
+# Screen recording for Zere (toggle: run again to stop).
 #   zere-record region   record a region chosen with slurp
 #   zere-record full     record the focused output
 set -uo pipefail

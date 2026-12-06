@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Project Zere · own login screen (greetd + cage + the Quickshell greeter).
+# Zere · own login screen (greetd + cage + the Quickshell greeter).
 #
 # Usage: install/greeter.sh on|off|status|wallpaper|fast on|off     (also: zere greeter ...)
 #   on         install and enable it (replaces the TTY login on the next boot)
@@ -83,6 +83,61 @@ user = \"$1\"
   else printf '%s' "$toml" | sudo tee "$GREETD_CFG" >/dev/null; fi
 }
 
+# Second greetd instance on its own console, started on demand from the lock screen ("switch user" for a user
+# who has no session yet). Start/stop is allowed for the person sitting at the machine by a polkit rule.
+SWITCH_CFG=/etc/greetd/zere-switch.toml
+SWITCH_UNIT=/etc/systemd/system/zere-greeter-switch.service
+SWITCH_RULE=/etc/polkit-1/rules.d/50-zere-greeter-switch.rules
+
+write_switch() {
+  local toml='[terminal]
+vt = "next"
+switch = true
+
+[default_session]
+command = "/usr/local/bin/zere-greeter-start"
+user = "greeter"
+'
+  local greetd_bin; greetd_bin="$(command -v greetd || echo /usr/bin/greetd)"
+  local unit="[Unit]
+Description=Zere login screen on its own console (switch user from the lock screen)
+After=systemd-user-sessions.service
+
+[Service]
+Type=idle
+ExecStart=$greetd_bin --config $SWITCH_CFG
+IgnoreSIGPIPE=no
+SendSIGHUP=yes
+TimeoutStopSec=30s
+KeyringMode=shared
+"
+  local rule='// Zere: whoever sits at the machine may open the extra login screen (it only shows a login).
+polkit.addRule(function(action, subject) {
+  if (action.id == "org.freedesktop.systemd1.manage-units" &&
+      action.lookup("unit") == "zere-greeter-switch.service" &&
+      subject.local && subject.active) {
+    return polkit.Result.YES;
+  }
+});
+'
+  if [[ "$DRY" == 1 ]]; then
+    printf '[dry-run] write %s:\n%s' "$SWITCH_CFG" "$toml"; printf '[dry-run] write %s:\n%s' "$SWITCH_UNIT" "$unit"
+    printf '[dry-run] write %s:\n%s' "$SWITCH_RULE" "$rule"
+  else
+    printf '%s' "$toml" | sudo tee "$SWITCH_CFG" >/dev/null
+    printf '%s' "$unit" | sudo tee "$SWITCH_UNIT" >/dev/null
+    sudo mkdir -p "$(dirname "$SWITCH_RULE")"
+    printf '%s' "$rule" | sudo tee "$SWITCH_RULE" >/dev/null
+    sudo systemctl daemon-reload
+  fi
+}
+
+remove_switch() {
+  run sudo systemctl stop zere-greeter-switch.service 2>/dev/null || true
+  run sudo rm -f "$SWITCH_CFG" "$SWITCH_UNIT" "$SWITCH_RULE"
+  [[ "$DRY" == 1 ]] || sudo systemctl daemon-reload
+}
+
 current_fast_user() {
   sed -n '/^\[initial_session\]/,/^\[/ s/^user *= *"\([^"]*\)".*/\1/p' "$GREETD_CFG" 2>/dev/null | head -n1 || true
 }
@@ -109,7 +164,7 @@ case "${1:-status}" in
     # greetd runs the session command through the login shell as one string, so the
     # greeter launches a single script (also sets the user up on first login).
     SESSION='#!/bin/sh
-# Project Zere: session launcher used by the greeter (written by install/greeter.sh).
+# Zere: session launcher used by the greeter (written by install/greeter.sh).
 # Blank the console (black on black, no cursor) so nothing shows between the greeter and Hyprland.
 { printf "\033[2J\033[H\033[?25l"; setterm -foreground black -background black -cursor off; } 2>/dev/null
 # `--lock` (fast login): the desktop starts locked, see `zere greeter fast`.
@@ -131,7 +186,7 @@ exit 0
 '
     # Greeter launcher: blanks the console first and keeps cage / Quickshell output off the screen.
     GREETER_START='#!/bin/sh
-# Project Zere: greeter launcher used by greetd (written by install/greeter.sh).
+# Zere: greeter launcher used by greetd (written by install/greeter.sh).
 { printf "\033[2J\033[H\033[?25l"; setterm -foreground black -background black -cursor off; } 2>/dev/null
 # cage spans one window across all monitors; the greeter lays itself out (login on the main monitor only).
 OPTS="-s"
@@ -160,6 +215,7 @@ exec env QT_WAYLAND_DISABLE_WINDOWDECORATION=1 cage $OPTS -- quickshell -p /usr/
     # Keep fast login if it was already on.
     fast_user="$(current_fast_user)"
     write_toml "$fast_user"
+    write_switch
     disable_other_dms
     run sudo systemctl enable greetd.service
     # The greeter owns the login now: tty1 autostart would only get in the way.
@@ -170,6 +226,7 @@ exec env QT_WAYLAND_DISABLE_WINDOWDECORATION=1 cage $OPTS -- quickshell -p /usr/
     ;;
   off)
     run sudo systemctl disable greetd.service
+    remove_switch
     [[ -x "$REPO/install/autostart.sh" ]] && run "$REPO/install/autostart.sh" on
     say "Greeter disabled. Reboot: log in on tty1 and Hyprland starts by itself."
     ;;

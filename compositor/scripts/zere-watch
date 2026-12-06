@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Project Zere · hot reload of the compositor config.
+# Zere · hot reload of the compositor config.
 # Watches ~/.config/zere and the repo's compositor/ folder (the target of the
 # ~/.config/hypr symlink) and runs `hyprctl reload` (debounced) on changes.
 # Exits quietly when inotifywait (inotify-tools) is not installed.

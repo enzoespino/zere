@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Project Zere · boot splash (Plymouth theme "zere-k-ripples", the eye animation).
+# Zere · boot splash (Plymouth theme "zere-k-ripples", the eye animation).
 #
 # Usage: install/splash.sh status|on|off|test|hold|retain|doctor|nvidia-on|nvidia-off      (also: zere splash ...)
 #   status   show whether plymouth, the theme and the initramfs hook are in place
@@ -238,7 +238,7 @@ case "${1:-status}" in
     mkdir -p "$(dirname "$out")"
     sec() { printf '\n===== %s =====\n' "$*"; }
     {
-      echo "Project Zere splash report, $(date '+%F %T'), zere $(cat "$REPO/VERSION" 2>/dev/null)"
+      echo "Zere splash report, $(date '+%F %T'), zere $(cat "$REPO/VERSION" 2>/dev/null)"
       sec "uname"; uname -srm
       sec "plymouth"; plymouthd --version 2>&1 | head -n 2 || true
       sec "zere splash status"; "$0" status 2>&1 || true

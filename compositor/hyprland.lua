@@ -1,4 +1,4 @@
--- Project Zere · compositor entry point (Hyprland >= 0.55)
+-- Zere · compositor entry point (Hyprland >= 0.55)
 --
 -- This file only loads modules. ~/.config/hypr is expected to be a symlink
 -- to this folder (created by install/install.sh), so that

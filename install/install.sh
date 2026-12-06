@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Project Zere · installer. CachyOS only.
+# Zere · installer. CachyOS only.
 #
 # Usage:  ./install/install.sh [--dry-run] [--profile vm|desktop|laptop] [--no-apps|--all-apps|--apps a,b,c] [--yes] [--with-steam] [--with-tailscale] [--with-video-wallpaper] [--with-login] [--with-greeter] [--autostart-tty]
 #
@@ -277,6 +277,7 @@ run mkdir -p "$HOME/.local/bin"
 run ln -sfn "$REPO/bin/zere" "$HOME/.local/bin/zere"
 run ln -sfn "$REPO/bin/zere-theme" "$HOME/.local/bin/zere-theme"
 run ln -sfn "$REPO/bin/zere-banner" "$HOME/.local/bin/zere-banner"
+run ln -sfn "$REPO/bin/zere-thumbs" "$HOME/.local/bin/zere-thumbs"
 
 # Terminal banner (fish): shown when a terminal opens. `zere banner off` disables it.
 # CachyOS's own fish config prints fastfetch from its fish_greeting, and user config.fish runs
@@ -321,7 +322,7 @@ DRY="$DRY" "$REPO/install/sync-system.sh" "$PROFILE"
 
 # 4. Working folders and script permissions
 run mkdir -p "$HOME/.local/state/zere" "$HOME/Pictures/Wallpapers" "$HOME/Pictures/Screenshots"
-run chmod +x "$REPO"/compositor/scripts/* "$REPO"/tools/*.sh "$REPO"/bin/zere
+run chmod +x "$REPO"/compositor/scripts/* "$REPO"/tools/*.sh "$REPO"/bin/zere "$REPO"/bin/zere-thumbs
 
 # 4b. Bundled wallpapers (existing files are never overwritten)
 for img in "$REPO"/wallpapers/*.jpg; do

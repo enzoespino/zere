@@ -1,5 +1,5 @@
 #!/bin/sh
-# Project Zere · keep the boot splash on screen for at least N seconds (counted from when Plymouth started).
+# Zere · keep the boot splash on screen for at least N seconds (counted from when Plymouth started).
 # Run by plymouth-quit.service (drop-in written by `zere splash hold N`) right before the splash is closed:
 # it waits only for the REMAINING time, so a boot that already lasted N seconds is not delayed at all.
 # Never fails: any doubt (no plymouthd, bad value) means "do not wait".

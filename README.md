@@ -1,4 +1,4 @@
-# Project Zere
+# Zere
 
 A personal desktop environment on top of **CachyOS**, using **Hyprland (Lua config, >= 0.55)** as the compositor and **Quickshell (QML)** for the whole shell.
 
@@ -6,7 +6,7 @@ A personal desktop environment on top of **CachyOS**, using **Hyprland (Lua conf
 
 Installing on a real PC (and moving from Omarchy): see `docs/REAL-PC.md`.
 
-Inspired by [Omarchy](https://omarchy.org) and [HyDE](https://github.com/HyDE-Project/HyDE). Project Zere does not depend on either of them: it only needs CachyOS.
+Inspired by [Omarchy](https://omarchy.org) and [HyDE](https://github.com/HyDE-Project/HyDE). Zere does not depend on either of them: it only needs CachyOS.
 
 ## Scope
 
@@ -36,11 +36,11 @@ shell/             Quickshell shell (linked to ~/.config/quickshell/zere)
   settings/          Settings app (writes ~/.config/zere/settings.lua)
   services/          ShellState.qml: persistent state and dynamic theme
   common/            Shared components (glass surface, overlay panel, slider, button)
-wallpapers/       Bundled wallpapers (generated, original)
+wallpapers/       Bundled wallpapers (see wallpapers/README.md for licenses)
 greeter/           Own login screen for greetd (optional, see docs/GREETER.md)
 config/            User configuration example
 install/           Installer and package lists
-tools/             Utilities (version recording, wallpaper generator)
+tools/             Utilities (version recording, checks)
 bin/               `zere` CLI (update, doctor, reload, logs, monitors)
 docs/              Documentation (start with REAL-PC.md)
 migrations/        One-off steps `zere update` runs between versions
@@ -62,8 +62,8 @@ If a module fails, the rest keep loading and the error is saved to `~/.local/sta
 
 ```bash
 sudo pacman -S --needed git
-git clone https://github.com/enzoespino/project-zere ~/project-zere
-cd ~/project-zere
+git clone https://github.com/enzoespino/zere ~/zere
+cd ~/zere
 
 ./install/install.sh --dry-run          # see what it would do, change nothing
 ./install/install.sh                    # install (asks which optional apps you want)

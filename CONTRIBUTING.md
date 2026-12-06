@@ -1,4 +1,4 @@
-# Working on Project Zere
+# Working on Zere
 
 Personal project (GPL-3.0), no support. These rules keep the code from tangling: they are adapted from
 [hyprmod](https://github.com/BlueManCZ/hyprmod)'s `CONTRIBUTING.md`, which is a good standard.
@@ -39,7 +39,7 @@ New pure logic (color math, parsers, anything in `bin/*` that does not need a co
 - No secrets, tokens, passwords or personal data in the repo, docs, logs or tarballs. Ever.
 
 ## Versions and releases
-- `VERSION` holds the version; a tarball is `project-zere-v<VERSION>.tar.gz` and a name is never reused.
+- `VERSION` holds the version; a tarball is `zere-v<VERSION>.tar.gz` and a name is never reused.
 - Every change adds a line to `CHANGELOG.md` under its version.
 - Do not mix a refactor, a feature and a bug fix in one release if it can be avoided.
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Project Zere · moves a previous Omarchy setup out of the way. CachyOS only.
+# Zere · moves a previous Omarchy setup out of the way. CachyOS only.
 #
 # Usage:  ./install/omarchy-cleanup.sh            show what would be done (changes nothing)
 #         ./install/omarchy-cleanup.sh --apply    do it

@@ -1,4 +1,4 @@
-# Project Zere base packages (official / CachyOS repos). One package per line.
+# Zere base packages (official / CachyOS repos). One package per line.
 
 # Compositor and session
 hyprland

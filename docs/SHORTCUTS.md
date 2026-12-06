@@ -1,4 +1,4 @@
-# Project Zere shortcuts
+# Zere shortcuts
 
 `SUPER` is the Windows key. Defined in `compositor/zere/binds.lua`;
 applications are changed in `apps = {...}` of `~/.config/zere/config.lua`.
@@ -35,14 +35,14 @@ Notifications, calendar, volume and network are dropdowns opened by clicking the
 |---|---|
 | `SUPER+N` | Notification center |
 | `SUPER+V` | Clipboard history |
-| `SUPER+SHIFT+W` | Wallpaper picker |
+| `SUPER+SHIFT+W` | Wallpaper picker (arrows or scroll, Enter applies, R random, Home/End, Esc) |
 | `SUPER+,` | Settings app |
 
 ## Session
 | Shortcut | Action |
 |---|---|
 | `SUPER+L` | Lock screen |
-| `SUPER+ESC` | Session menu (lock, suspend, log out, reboot, shut down) |
+| `SUPER+ESC` | Session menu (lock, log out, restart, shut down) |
 | `SUPER+SHIFT+M` | Log out immediately |
 
 ## Screenshots

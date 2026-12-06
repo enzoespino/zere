@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Project Zere · start Hyprland automatically after logging in on tty1.
+# Zere · start Hyprland automatically after logging in on tty1.
 #
 # Usage: install/autostart.sh on|off|status      (also: zere autostart on|off|status)
 #
@@ -13,7 +13,7 @@ PROFILE_FILE="$HOME/.bash_profile"
 MARK_BEGIN='# >>> zere-autostart (managed by Zere)'
 MARK_END='# <<< zere-autostart'
 
-FISH_BLOCK='# Project Zere: start Hyprland on tty1 (managed by Zere; remove with `zere autostart off`)
+FISH_BLOCK='# Zere: start Hyprland on tty1 (managed by Zere; remove with `zere autostart off`)
 if status is-login
     if test -z "$WAYLAND_DISPLAY" -a -z "$DISPLAY" -a "$XDG_VTNR" = 1
         if uwsm check may-start

@@ -22,8 +22,10 @@ Scope {
     onMenuOpenChanged: if (menuOpen) menuIndex = 0
     property string pending: ""
     property string errorText: ""
-    // Other graphical login sessions on this machine: [{ id, user }].
-    property var otherSessions: []
+    // Other login users on this machine: [{ user, id }]; id is the user's open session ("" = not logged in).
+    property var otherUsers: []
+    property var seatSessions: []
+    property var loginUsers: []
 
     IpcHandler {
         target: "session"
@@ -54,6 +56,33 @@ Scope {
     function refreshSessions() {
         sessionProbe.running = false;
         sessionProbe.running = true;
+        userProbe.running = false;
+        userProbe.running = true;
+    }
+
+    // Users of this machine (the same list as the login screen) joined with their open sessions. With no user
+    // list (getent failed) the users that have a session are shown, as before.
+    function rebuildUsers() {
+        const byUser = {};
+        for (const x of seatSessions)
+            byUser[x.user] = x.id;
+        const names = loginUsers.length > 0 ? loginUsers : seatSessions.map(x => x.user);
+        const me = Quickshell.env("USER") || "";
+        otherUsers = names.filter(n => n !== me).map(n => ({
+                    user: n,
+                    id: byUser[n] || ""
+                }));
+    }
+
+    // Switch to another user: jump to the session they already have, or open the login screen on its own
+    // console (zere-greeter-switch.service, installed by `zere greeter on`) so they can log in.
+    function switchTo(user, id) {
+        if (id !== "") {
+            Quickshell.execDetached(["loginctl", "activate", id]);
+            return;
+        }
+        switchProc.running = false;
+        switchProc.running = true;
     }
 
     function authenticate(password) {
@@ -83,9 +112,9 @@ Scope {
                 screenName: surface.screen ? surface.screen.name : ""
                 errorText: root.errorText
                 busy: pam.active
-                otherSessions: root.otherSessions
+                otherUsers: root.otherUsers
                 onSubmit: password => root.authenticate(password)
-                onActivateSession: id => Quickshell.execDetached(["loginctl", "activate", id])
+                onSwitchUser: (user, id) => root.switchTo(user, id)
                 onPowerAction: cmd => Quickshell.execDetached(cmd)
                 fadingOut: root.unlocking
             }
@@ -130,7 +159,35 @@ Scope {
                         user: user
                     });
                 }
-                root.otherSessions = found;
+                root.seatSessions = found;
+                root.rebuildUsers();
+            }
+        }
+    }
+
+    // Login users (uid >= 1000 with a real shell), like the login screen lists them.
+    Process {
+        id: userProbe
+        command: ["sh", "-c", "getent passwd | awk -F: '$3>=1000 && $3<60000 && $7 !~ /(nologin|false)$/ {print $1}'"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.loginUsers = text.split("\n").map(l => l.trim()).filter(l => l !== "");
+                root.rebuildUsers();
+            }
+        }
+    }
+
+    // Open the login screen on a console of its own and move to it. Prints missing / failed / ok.
+    Process {
+        id: switchProc
+        command: ["sh", "-c", "if ! systemctl cat zere-greeter-switch.service >/dev/null 2>&1; then echo missing; exit 0; fi; " + "greeter_id() { loginctl list-sessions --no-legend | while read -r id uid user seat rest; do [ \"$user\" = greeter ] && { echo \"$id\"; break; }; done; }; " + "g=$(greeter_id); if [ -z \"$g\" ]; then systemctl start zere-greeter-switch.service || { echo failed; exit 0; }; for i in 1 2 3 4 5 6; do sleep 0.5; g=$(greeter_id); [ -n \"$g\" ] && break; done; fi; " + "[ -n \"$g\" ] && loginctl activate \"$g\" && echo ok || echo failed"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                const r = text.trim();
+                if (r === "missing")
+                    root.errorText = "Run: zere greeter on";
+                else if (r !== "ok")
+                    root.errorText = "Could not open the login screen";
             }
         }
     }

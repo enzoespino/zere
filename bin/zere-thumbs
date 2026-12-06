@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+# Zere · wallpaper thumbnails. Makes a 480x270 JPEG of every image, GIF and video in the wallpaper folder so the
+# picker (SUPER+SHIFT+W) opens instantly instead of decoding full-size pictures. Cached in
+# ~/.cache/zere/thumbs/<md5 of the file path>.jpg; only new or changed files are redone, and thumbnails of files
+# that no longer exist are removed. Needs ImageMagick (magick or convert); videos also need ffmpeg.
+# Usage: zere-thumbs            (the shell runs it by itself; running it by hand is safe)
+set -u
+dir="${ZERE_WALLPAPER_DIR:-$HOME/Pictures/Wallpapers}"
+out="${XDG_CACHE_HOME:-$HOME/.cache}/zere/thumbs"
+[[ -d $dir ]] || exit 0
+mkdir -p "$out"
+
+if command -v magick >/dev/null 2>&1; then IM=magick; elif command -v convert >/dev/null 2>&1; then IM=convert; else
+  echo "zere-thumbs: ImageMagick is not installed (sudo pacman -S imagemagick)" >&2; exit 1; fi
+export IM
+
+make_one() {
+  local f="$1" out="$2" h t tmp
+  h="$(printf %s "$f" | md5sum | cut -d' ' -f1)"
+  t="$out/$h.jpg"
+  if [[ -f $t && $t -nt $f ]]; then return 0; fi
+  tmp="$out/$h.tmp.jpg"
+  case "${f,,}" in
+    *.mp4|*.webm|*.mkv|*.mov)
+      ffmpeg -y -loglevel error -ss 1 -i "$f" -frames:v 1 -vf "scale=480:270:force_original_aspect_ratio=increase,crop=480:270" "$tmp" 2>/dev/null \
+        || ffmpeg -y -loglevel error -i "$f" -frames:v 1 -vf "scale=480:270:force_original_aspect_ratio=increase,crop=480:270" "$tmp" 2>/dev/null ;;
+    *)
+      "$IM" "$f[0]" -auto-orient -thumbnail 480x270^ -gravity center -extent 480x270 -quality 82 "jpg:$tmp" 2>/dev/null ;;
+  esac && mv -f "$tmp" "$t" || rm -f "$tmp"
+}
+export -f make_one
+
+find "$dir" -maxdepth 1 -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.gif' \
+  -o -iname '*.mp4' -o -iname '*.webm' -o -iname '*.mkv' -o -iname '*.mov' \) -print0 \
+  | xargs -0 -r -P "$(nproc 2>/dev/null || echo 2)" -I{} bash -c 'make_one "$1" "$2"' _ {} "$out"
+
+# Drop thumbnails whose picture is gone.
+keep="$(mktemp)"
+find "$dir" -maxdepth 1 -type f -print0 | while IFS= read -r -d '' f; do printf '%s.jpg\n' "$(printf %s "$f" | md5sum | cut -d' ' -f1)"; done >"$keep"
+for t in "$out"/*.jpg; do
+  [[ -e $t ]] || continue
+  grep -qxF "$(basename "$t")" "$keep" || rm -f "$t"
+done
+rm -f "$keep"

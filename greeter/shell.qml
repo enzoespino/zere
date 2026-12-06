@@ -1,4 +1,4 @@
-// Project Zere · greeter entry point.
+// Zere · greeter entry point.
 //
 // Launched by greetd inside the `cage` kiosk compositor:
 //   cage -s -- quickshell -p /usr/share/zere-greeter/shell.qml

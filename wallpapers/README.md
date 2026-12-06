@@ -1,21 +1,26 @@
 # Wallpapers
 
-Five wallpapers are bundled. The installer copies them to `~/Pictures/Wallpapers` without overwriting existing files.
+The installer copies these to `~/Pictures/Wallpapers` without overwriting anything you already have. Pick one with
+SUPER+SHIFT+W. The default is `great-wave`.
 
-| File | Notes |
+| File | What it is |
 | --- | --- |
-| `great-wave.jpg` | "Under the Wave off Kanagawa (The Great Wave)" by Katsushika Hokusai, c. 1830-32. The Metropolitan Museum of Art, object image DP130155, Open Access (CC0 / public domain). A busy, light image to check the dynamic palette. |
-| `black-waves.jpg` | Dark layered paper-cut waves, 735x414 (very small: it looks soft on a large monitor). |
-| `space-forest.jpg` | Dark forest, clouds and a spiral of light, 1308x736. |
-| `red-sun.jpg` | Red sun over a mountain temple, 1595x736. |
-| `solar-burst.jpg` | Clouds and a radial burst on black, 1313x736. |
+| `great-wave.jpg` | *The Great Wave off Kanagawa* by Hokusai (c. 1830-32), The Met, public domain (CC0). |
+| `wave-lines.jpg` | Line-art version of the same wave, cream on dark blue. |
+| `topo-dark.jpg` | Thin contour lines on near-black. |
+| `koi-maple.jpg` | Two koi and red maple leaves on a dark pond. |
+| `balloon-sky.jpg` | A red balloon on a power pole against a teal sky. |
+| `neon-purple.jpg` | Purple-lit portrait and a lone figure on a walkway. |
+| `cerberus.jpg` | Ink-style fight with a three-headed hound, navy and orange. |
+| `crimson-blade.jpg` | Swordswoman with red eyes among flowers and flames. |
+| `mecha-lines-light.jpg` | Mecha poster over contour lines, black on white. |
+| `mecha-lines-red.jpg` | The same poster in red. |
 
-The last four were added by the owner of the repository from a wallpaper collection. **Their license is not
-recorded**: check it before redistributing. They are small (1300-1600 px wide, below 2560x1440), so on a large monitor they are
-scaled up and look soft.
+All are 2560x1440.
 
-## Where to find more (free to use)
-Truly public domain / CC0 (safest): NASA Image and Video Library, Smithsonian Open Access,
-The Met Open Access (e.g. Hokusai prints), Art Institute of Chicago open access, Wikimedia Commons
-(filter by public domain). Free license but not CC0 (read the terms): Unsplash, Pexels, Pixabay.
-Wallhaven mixes licenses: check each image. Video wallpapers: Pexels and Pixabay videos.
+## Licensing
+
+Only `great-wave.jpg` is known to be free to redistribute. The other nine were added by the maintainer from wallpaper
+sites (wallhaven) and **their licenses are not recorded**; several show characters or artwork that belong to other
+people. They are here for personal use. Before making the repository public, remove them from `wallpapers/` (they stay
+in `~/Pictures/Wallpapers`) or replace them with images you have the rights to.

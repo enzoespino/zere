@@ -5,7 +5,7 @@ same options are in Settings > Boot.
 
 | Command | What it does |
 | --- | --- |
-| `zere splash on` / `off` | Install or remove the theme, rebuild the initramfs, add `splash` to the kernel command line. Run `on` again after updating Project Zere: the theme is copied INTO the initramfs, so a new theme only takes effect after a rebuild. |
+| `zere splash on` / `off` | Install or remove the theme, rebuild the initramfs, add `splash` to the kernel command line. Run `on` again after updating Zere: the theme is copied INTO the initramfs, so a new theme only takes effect after a rebuild. |
 | `zere splash hold N` / `hold off` | Keep the splash at least N seconds (1-15) from when it started. Only the missing time is waited, so a boot that already took N seconds is not delayed. |
 | `zere splash retain on` / `off` | Leave the last picture on screen until the login screen draws, instead of showing the text console for a moment. Experimental (depends on the GPU driver); undo with `off`. |
 | `zere splash status` | Plymouth, theme, initramfs, hold, retain and encryption state. |

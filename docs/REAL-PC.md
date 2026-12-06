@@ -11,7 +11,7 @@ on the Linux side has a backup, and you can go back to a plain TTY login at any 
 
 ## Install
 ```
-tar xzf project-zere-vX.Y.Z.tar.gz -C /tmp && mv /tmp/project-zere ~/project-zere && cd ~/project-zere
+tar xzf zere-vX.Y.Z.tar.gz -C /tmp && mv /tmp/zere ~/zere && cd ~/zere
 ./install/omarchy-cleanup.sh              # dry run: read what it would move
 ./install/omarchy-cleanup.sh --apply      # moves Omarchy configs to ~/zere-backup-<date>/
 ./install/install.sh --dry-run --profile desktop     # read it

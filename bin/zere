@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Project Zere · command line helper.
+# Zere · command line helper.
 #
 # Usage: zere <command>
 #   update [--check|--system|--set-remote URL]  pull the new version from GitHub and reinstall with your profile (desktop/laptop)

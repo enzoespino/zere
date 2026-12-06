@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Project Zere · quality gate. Run before every release (and before sending a tarball):
+# Zere · quality gate. Run before every release (and before sending a tarball):
 #   tools/check.sh          everything below; exit 1 if a REQUIRED check fails
 #   make check              the same
 #
@@ -16,7 +16,7 @@ bad()  { printf '\033[1;31mFAIL\033[0m %s\n' "$*"; FAIL=1; }
 note() { printf '\033[1;33m  - \033[0m %s\n' "$*"; }
 have() { command -v "$1" >/dev/null 2>&1; }
 
-SH=(bin/zere bin/zere-banner install/*.sh compositor/scripts/* tools/*.sh)
+SH=(bin/zere bin/zere-banner bin/zere-thumbs install/*.sh compositor/scripts/* tools/*.sh)
 PY=(bin/zere-theme bin/zere-stats tools tests)
 
 step "Shell syntax (bash -n)"

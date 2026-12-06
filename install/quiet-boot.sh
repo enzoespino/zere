@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Project Zere · quiet boot: hide kernel/systemd console text so the splash goes
+# Zere · quiet boot: hide kernel/systemd console text so the splash goes
 # straight to the login screen without flashing a console.
 #
 # Usage: install/quiet-boot.sh status|apply|revert      (also: zere quiet-boot ...)

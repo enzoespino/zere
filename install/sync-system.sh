@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Project Zere · system copy shared by every user of this machine.
+# Zere · system copy shared by every user of this machine.
 #
 # Usage: install/sync-system.sh [profile]      (also: zere sync-system)
 #

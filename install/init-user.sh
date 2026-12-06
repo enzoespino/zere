@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Project Zere · first-run setup for the CURRENT user (no sudo needed).
+# Zere · first-run setup for the CURRENT user (no sudo needed).
 #
 # Usage: /usr/share/zere/install/init-user.sh        (the greeter runs it before each login)
 #

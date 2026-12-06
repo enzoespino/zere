@@ -1,6 +1,6 @@
 pragma Singleton
 
-// Project Zere · design tokens.
+// Zere · design tokens.
 //
 // Fixed neutral gray palettes (dark / light) + ONE accent (hue from the
 // wallpaper, fixed OKLCH lightness/chroma). Five materials:

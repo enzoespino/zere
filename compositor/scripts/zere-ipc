@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Project Zere · calls the shell over IPC (used by the keybinds).
+# Zere · calls the shell over IPC (used by the keybinds).
 #   zere-ipc <target> <function> [args...]
 # Why a wrapper: a bare `quickshell ipc call` fails silently when the shell is
 # not running or an old instance answers. Here every failure is logged to

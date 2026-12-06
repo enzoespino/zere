@@ -1,4 +1,4 @@
-// Project Zere · Quickshell entry point.
+// Zere · Quickshell entry point.
 //
 // If something does not start, comment out the suspect module's line here
 // to isolate it (each module lives in its own folder).

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Project Zere · terminal banner (the eye + system info), shown when a terminal opens.
+# Zere · terminal banner (the eye + system info), shown when a terminal opens.
 #   zere-banner            print it
 #   zere banner on|off     enable / disable it for new terminals (fish)
 # Disabled when ~/.config/zere/banner.off exists or ZERE_BANNER=0.

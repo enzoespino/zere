@@ -12,6 +12,11 @@ Singleton {
 
     readonly property string home: Quickshell.env("HOME")
     readonly property string stateDir: (Quickshell.env("XDG_STATE_HOME") || (home + "/.local/state")) + "/zere"
+    // Wallpaper thumbnails (bin/zere-thumbs): <cache>/zere/thumbs/<md5 of the file path>.jpg, 480x270.
+    readonly property string thumbDir: (Quickshell.env("XDG_CACHE_HOME") || (home + "/.cache")) + "/zere/thumbs"
+    function thumbFor(path) {
+        return "file://" + thumbDir + "/" + Qt.md5(path) + ".jpg";
+    }
     readonly property string wallpaperDir: Quickshell.env("ZERE_WALLPAPER_DIR") || (home + "/Pictures/Wallpapers")
 
     // Machine profile, exported by the compositor config (ZERE_PROFILE):

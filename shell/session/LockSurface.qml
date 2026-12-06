@@ -4,7 +4,7 @@
 //   - NO visible password field: typing anywhere fills animated masking dots
 //     in the middle of the screen (they bounce in, shrink out, and shake on a
 //     wrong password). Backspace deletes, Enter submits, Escape clears.
-//   - bottom-left: other login sessions, subtle (hidden when there are none)
+//   - bottom-left: the other users of this machine, subtle (click one to switch, like the login screen)
 // The PAM logic lives in Session.qml; this file only reports the password
 // through the `submit` signal.
 import QtQuick
@@ -20,20 +20,15 @@ Rectangle {
     property bool busy: false
     // Name of the monitor this surface covers (selects its wallpaper).
     property string screenName: ""
-    // Other login sessions: [{ id: "2", user: "alice" }, ...]
-    property var otherSessions: []
+    // The other login users: [{ user: "alice", id: "2" }, ...]; id is "" when that user has no session yet.
+    property var otherUsers: []
 
     // True while the unlock fade-out runs (set by Session after a correct password).
     property bool fadingOut: false
-    // Power menu (SUPER+ESC): only suspend, restart and shut down, nothing that gives access to the session.
+    // Power menu (SUPER+ESC): only restart and shut down, nothing that gives access to the session.
     property bool powerOpen: false
     property int powerIndex: 0
     readonly property var powerActions: [
-        {
-            glyph: Theme.icons.sleep,
-            name: "Suspend",
-            cmd: ["systemctl", "suspend"]
-        },
         {
             glyph: Theme.icons.restart,
             name: "Restart",
@@ -48,7 +43,7 @@ Rectangle {
 
     signal submit(string password)
     signal powerAction(var cmd)
-    signal activateSession(string id)
+    signal switchUser(string user, string id)
 
     color: "black"
 
@@ -71,9 +66,9 @@ Rectangle {
         if (root.powerOpen) {
             // While the menu is open the keys drive it and nothing is typed into the password.
             if (event.key === Qt.Key_Right || event.key === Qt.Key_Tab)
-                root.powerIndex = (root.powerIndex + 1) % 3;
+                root.powerIndex = (root.powerIndex + 1) % root.powerActions.length;
             else if (event.key === Qt.Key_Left || event.key === Qt.Key_Backtab)
-                root.powerIndex = (root.powerIndex + 2) % 3;
+                root.powerIndex = (root.powerIndex + root.powerActions.length - 1) % root.powerActions.length;
             else if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter)
                 root.powerAction(root.powerActions[root.powerIndex].cmd);
             else if (event.key === Qt.Key_Escape)
@@ -367,7 +362,7 @@ Rectangle {
         color: "#ffffff"
     }
 
-    // --- Other sessions (bottom-left, low-key) -------------------------------
+    // --- Other users (bottom-left, low-key; same place as in the login screen) -----
 
     Row {
         id: sessionsRow
@@ -377,10 +372,10 @@ Rectangle {
         anchors.leftMargin: Theme.spaceLg * 2
         anchors.bottomMargin: Theme.spaceLg * 2
         spacing: Theme.spaceMd
-        visible: root.otherSessions.length > 0
+        visible: root.otherUsers.length > 0
 
         Repeater {
-            model: root.otherSessions
+            model: root.otherUsers
 
             delegate: Item {
                 id: entry
@@ -410,7 +405,7 @@ Rectangle {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.activateSession(entry.modelData.id)
+                    onClicked: root.switchUser(entry.modelData.user, entry.modelData.id)
                 }
             }
         }

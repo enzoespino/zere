@@ -28,7 +28,17 @@ animated dots, and small power buttons at the bottom right.
   `/var/lib/zere-greeter/wallpapers/<user>.jpg` (needs `imagemagick`; the folder is
   created by `zere greeter on`). The greeter blurs it and cross-fades when you switch
   user. Users who never opened the shell fall back to `/usr/share/zere-greeter/wallpaper.jpg`.
-- Power buttons (suspend, reboot, shut down) are icons at the bottom right.
+- Power buttons (reboot, shut down) are icons at the bottom right. There is no suspend button: on NVIDIA, suspend/resume is a common cause of Hyprland crashes.
+
+## Switching user from the lock screen
+The other users of the machine are listed bottom-left on the lock screen too, in the same place and style as here.
+- A user who is already logged in: click the name and the machine jumps to their session (`loginctl activate`).
+- A user with no session yet: click the name and a second login screen opens on its own console
+  (`zere-greeter-switch.service`, a second greetd that `zere greeter on` installs together with a polkit rule that lets
+  whoever sits at the machine start it). Log in there; your own session stays locked on its console, and you come back
+  to it with Ctrl+Alt+F1 (or the console it is on).
+- Without `zere greeter on` the lock screen says "Run: zere greeter on".
+- It uses greetd's `[terminal] switch = true` option; if your greetd rejects it, remove that line from `/etc/greetd/zere-switch.toml`. Untested on real hardware so far.
 
 ## Install
 The greeter is the **default** of the installer (`--no-greeter` skips it). On a machine
@@ -59,7 +69,7 @@ Then start the session as before with `uwsm start hyprland.desktop`. To restore
 the old greetd config: `sudo cp /etc/greetd/config.toml.bak.<date> /etc/greetd/config.toml`.
 
 ## If the screen is black or stuck
-- Error `Greeter is not a type`: `greeter/qmldir` must list every type. Quick fix on an installed system: `sudo cp ~/project-zere/greeter/qmldir /usr/share/zere-greeter/ && sudo systemctl restart greetd`.
+- Error `Greeter is not a type`: `greeter/qmldir` must list every type. Quick fix on an installed system: `sudo cp ~/zere/greeter/qmldir /usr/share/zere-greeter/ && sudo systemctl restart greetd`.
 - Ctrl+Alt+F3 (or F2) gives a text login. Check `journalctl -u greetd -b`.
 - Quick fallback to tuigreet: put `command = "tuigreet --cmd 'uwsm start hyprland.desktop'"`
   in `/etc/greetd/config.toml` under `[default_session]` and restart greetd.
