@@ -31,7 +31,8 @@ Item {
     visible: available
     // Only the icon at rest; the temperature slides in on hover.
     readonly property bool hovered: area.containsMouse
-    implicitWidth: available ? content.implicitWidth + Theme.spaceSm * 2 : 0
+    // Same 32 px cell as the toggles on the other side of the clock (ExtraSlot): 28 + 4.
+    implicitWidth: available ? Math.max(28, content.implicitWidth) + Theme.spaceXs : 0
     implicitHeight: 28
     // Minimal hover: slightly dimmed at rest, fully opaque under the pointer.
     opacity: area.containsMouse ? 1.0 : 0.75

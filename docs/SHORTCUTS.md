@@ -20,7 +20,8 @@ applications are changed in `apps = {...}` of `~/.config/zere/config.lua`.
 | Shortcut | Action |
 |---|---|
 | `SUPER+Q` | Close window |
-| `SUPER+F` | Fullscreen (hides the bar) |
+| `SUPER+F` | Window alone in its workspace (gaps and bar stay) |
+| `SUPER+SHIFT+F` | Real fullscreen (hides the bar; for games) |
 | `SUPER+←↑↓→` | Move focus |
 | `SUPER+1..0` | Go to workspace 1 to 10 |
 | `SUPER+SHIFT+1..0` | Send the window to workspace 1 to 10 |

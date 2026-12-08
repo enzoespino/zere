@@ -1,10 +1,10 @@
 // Wallpaper picker (SUPER+SHIFT+W): a full-screen carousel of 16:9 cards that bends along
-// an arc (the middle one is the biggest), over a live preview of the wallpaper it would apply.
+// an arc (the middle one is the biggest), over the blurred, dimmed desktop.
 // Left/Right, mouse wheel or a click move through them; Enter or a click on the middle card
 // applies it; Home/End jump, R picks a random one to look at; the current wallpaper is marked.
 // Reads the wallpaper folder (default ~/Pictures/Wallpapers): images, GIFs and videos.
 // Cards use small cached thumbnails (bin/zere-thumbs, made at start and on every open), so
-// opening is instant; the preview loads the real picture only after you rest on a card.
+// opening is instant. The wallpaper changes only when you pick one.
 // Picking one saves it and regenerates the theme palette with matugen
 // (videos need mpvpaper, see install.sh --with-video-wallpaper).
 import QtQuick
@@ -128,46 +128,13 @@ Scope {
         readonly property string currentPath: carousel.currentIndex >= 0 && carousel.currentIndex < folder.count ? folder.get(carousel.currentIndex, "filePath") : ""
         readonly property bool currentIsVideo: currentPath !== "" && ShellState.isVideo(currentPath)
 
-        // Backdrop: what the wallpaper would look like. The cached thumbnail shows at once; after you rest on
-        // a card the real picture fades in over it (videos keep the thumbnail).
+        // Backdrop: the desktop stays where it is, dimmed and blurred (the "zere-overlay" layer rule
+        // blurs whatever is behind it). The wallpaper only changes when you pick one.
         Rectangle {
             anchors.fill: parent
-            color: Qt.alpha("#000000", root.open ? 0.35 : 0)
+            color: Qt.alpha("#000000", root.open ? 0.45 : 0)
             Behavior on color {
                 ColorAnimation { duration: Theme.animMedium }
-            }
-            opacity: 1
-
-            Image {
-                anchors.fill: parent
-                opacity: root.open ? 0.9 : 0
-                source: root.thumbsReady && win.currentPath !== "" ? ShellState.thumbFor(win.currentPath) : ""
-                fillMode: Image.PreserveAspectCrop
-                smooth: true
-                asynchronous: true
-                Behavior on opacity {
-                    NumberAnimation { duration: Theme.animMedium }
-                }
-            }
-
-            Image {
-                id: preview
-                anchors.fill: parent
-                // `wanted` is what the card in the middle needs; `loaded` is what has finished loading (compared as
-                // plain strings: file names with spaces are percent-encoded in `source`).
-                property string wanted: ""
-                property string loaded: ""
-                source: wanted
-                fillMode: Image.PreserveAspectCrop
-                asynchronous: true
-                cache: false
-                sourceSize.width: win.width
-                onStatusChanged: if (status === Image.Ready)
-                    loaded = wanted
-                opacity: root.open && wanted !== "" && loaded === wanted ? 0.95 : 0
-                Behavior on opacity {
-                    NumberAnimation { duration: 220 }
-                }
             }
 
             // Darken the bottom so the labels stay readable on any picture.
@@ -175,29 +142,16 @@ Scope {
                 anchors.left: parent.left
                 anchors.right: parent.right
                 anchors.bottom: parent.bottom
-                height: parent.height * 0.45
+                height: parent.height * 0.4
                 gradient: Gradient {
                     GradientStop { position: 0.0; color: "transparent" }
-                    GradientStop { position: 1.0; color: Qt.alpha("#000000", 0.7) }
+                    GradientStop { position: 1.0; color: Qt.alpha("#000000", 0.35) }
                 }
             }
 
             MouseArea {
                 anchors.fill: parent
                 onClicked: root.open = false
-            }
-        }
-
-        Timer {
-            id: previewTimer
-            interval: 220
-            onTriggered: preview.wanted = win.currentPath !== "" && !win.currentIsVideo ? "file://" + win.currentPath : ""
-        }
-        Connections {
-            target: carousel
-            function onCurrentIndexChanged() {
-                preview.wanted = "";
-                previewTimer.restart();
             }
         }
 

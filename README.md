@@ -72,7 +72,7 @@ cd ~/zere
 Profiles: `desktop`, `laptop`, `vm` (`--profile`). After installing, `zere doctor` checks the setup and `zere update` pulls new versions.
 Without the greeter (`--no-greeter`) you log in on tty1 and Hyprland starts by itself. Manual start: `uwsm start hyprland.desktop`.
 
-Main shortcuts: `SUPER+RETURN` terminal · `SUPER+SPACE` launcher · `SUPER+Q` close · `SUPER+F` fullscreen · `SUPER+B` passwords · `SUPER+C` code editor · `SUPER+L` lock. Full list in `docs/SHORTCUTS.md`.
+Main shortcuts: `SUPER+RETURN` terminal · `SUPER+SPACE` launcher · `SUPER+Q` close · `SUPER+F` window alone · `SUPER+SHIFT+F` real fullscreen · `SUPER+B` passwords · `SUPER+C` code editor · `SUPER+L` lock. Full list in `docs/SHORTCUTS.md`.
 
 ## Status
 

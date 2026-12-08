@@ -1,7 +1,7 @@
 // Bitwarden quick access: type the master password here (nothing is shown), search your vault and copy a
 // password, user name or 2FA code without opening the app. Uses the official CLI (`bw`, package
 // bitwarden-cli). The session key lives only in memory (ShellState.bwSession) and is dropped after 5 minutes
-// without use or with the lock button. Passwords go to the clipboard through `wl-copy --paste-once` and are
+// without use or with the lock button. Passwords go to the clipboard (kept out of the clipboard history) and are
 // cleared after 30 seconds. Loaded by the dropdown host under the bar.
 import QtQuick
 import Quickshell
@@ -58,17 +58,13 @@ Item {
         }
     }
 
-    // Copy a password (taken from the cached list: instant). It is pasted once and cleared after 30 s.
+    // Copy a password (taken from the cached list: instant). Ctrl+V works as often as needed; it is
+    // cleared after 30 s (see ShellState.copySecret).
     function copyPassword(pw) {
         ShellState.bwTouch();
         if (pw === "")
             return;
-        Quickshell.execDetached({
-            command: ["sh", "-c", 'printf %s "$ZERE_BW_COPY" | wl-copy --paste-once; (sleep 30; wl-copy --clear) >/dev/null 2>&1 &'],
-            environment: ({
-                    ZERE_BW_COPY: pw
-                })
-        });
+        ShellState.copySecret(pw);
         ShellState.closeDropdown();
     }
 

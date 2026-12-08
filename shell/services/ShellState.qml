@@ -32,8 +32,6 @@ Singleton {
     // Per-screen overrides: { "DP-1": "/path/img.jpg", ... }
     property var wallpapers: ({})
     property bool dnd: false
-    // Keep the top bar visible above fullscreen windows (Settings > Appearance).
-    property bool barInFullscreen: false
     // "transparent" (no background) or "notch" (dark rounded islands hanging from the top edge).
     property string barStyle: "transparent"
     // Bar widgets right of the clock (Settings > Appearance).
@@ -80,6 +78,32 @@ Singleton {
     property double bwCacheAt: 0
     function bwTouch() {
         bwLockTimer.restart();
+    }
+
+    // Put a secret on the clipboard so Ctrl+V works as many times as needed. It lives here (not in the
+    // dropdown, which closes right after copying) and reaches `wl-copy` only through the environment of
+    // this one process. `--sensitive` tells clipboard managers (and our history, bin/zere-clip-store) to
+    // keep it out; older wl-clipboard without that option falls back to a plain copy. After 30 s it is
+    // cleared, but only if the clipboard still holds it (a later copy is never wiped).
+    function copySecret(text) {
+        if (text === "")
+            return;
+        copyProc.secret = text;
+        copyProc.running = false;
+        copyProc.running = true;
+    }
+    Process {
+        id: copyProc
+        property string secret: ""
+        command: ["sh", "-c", [
+            'printf %s "$ZERE_SECRET" | wl-copy --sensitive >/dev/null 2>&1 || printf %s "$ZERE_SECRET" | wl-copy >/dev/null 2>&1',
+            'setsid -f sh -c \'sleep 30; [ "$(wl-paste -n 2>/dev/null)" = "$ZERE_SECRET" ] && wl-copy --clear\' >/dev/null 2>&1 </dev/null'
+        ].join("\n")]
+        environment: ({
+                ZERE_SECRET: copyProc.secret
+            })
+        onRunningChanged: if (!running)
+            secret = ""
     }
     Timer {
         id: bwLockTimer
@@ -603,7 +627,6 @@ Singleton {
             wallpapers = map;
         }
         dnd = data.dnd === true;
-        barInFullscreen = data.bar_in_fullscreen === true;
         barStyle = data.bar_style === "notch" ? "notch" : "transparent";
         showWeather = data.show_weather !== false;
         style = styleNames.indexOf(data.style === "frosted" ? "glass" : data.style) >= 0 ? (data.style === "frosted" ? "glass" : data.style) : (profile === "vm" ? "paper" : "glass");
@@ -640,7 +663,6 @@ Singleton {
             wallpaper: keptWallpaper !== "" ? keptWallpaper : wallpaper,
             wallpapers: wallpapers,
             dnd: dnd,
-            bar_in_fullscreen: barInFullscreen,
             bar_style: barStyle,
             show_weather: showWeather,
             style: style,
@@ -852,11 +874,6 @@ Singleton {
 
     function setBarStyle(v) {
         barStyle = v === "notch" ? "notch" : "transparent";
-        save();
-    }
-
-    function setBarInFullscreen(v) {
-        barInFullscreen = v;
         save();
     }
 

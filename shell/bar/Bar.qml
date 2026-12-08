@@ -23,10 +23,9 @@ PanelWindow {
     readonly property bool notch: ShellState.barStyle === "notch"
     readonly property real padX: Theme.spaceMd
 
-    // "Top" layer: a truly fullscreen window is drawn above this layer, so
-    // the bar hides itself in fullscreen. With the setting "show the bar in
-    // fullscreen" it moves to the Overlay layer, which sits above them.
-    WlrLayershell.layer: ShellState.barInFullscreen ? WlrLayer.Overlay : WlrLayer.Top
+    // "Top" layer: SUPER+F ("maximized") keeps the bar visible; real fullscreen (SUPER+SHIFT+F, games)
+    // is drawn above this layer on purpose, so it hides the bar and gets the full frame rate.
+    WlrLayershell.layer: WlrLayer.Top
     WlrLayershell.namespace: "zere-bar"
 
     anchors {
@@ -166,9 +165,11 @@ PanelWindow {
             Row {
                 id: rightExtras
                 anchors.left: clockItem.right
-                anchors.leftMargin: Theme.spaceMd
+                // Mirror of `extras` on the left: same 32 px cells side by side (no extra spacing), and a
+                // little more margin to the clock because the left cells carry their 4 px of padding inside.
+                anchors.leftMargin: Theme.spaceXs + 2
                 anchors.verticalCenter: parent.verticalCenter
-                spacing: Theme.spaceMd
+                spacing: 0
 
                 // Weather: icon only, the temperature shows on hover.
                 Loader {

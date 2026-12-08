@@ -872,26 +872,6 @@ FloatingWindow {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 170
-                    text: "Bar over fullscreen"
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontNormal
-                    color: Theme.fg
-                }
-
-                Chip {
-                    label: ShellState.barInFullscreen ? "Shown" : "Hidden"
-                    active: ShellState.barInFullscreen
-                    onClicked: ShellState.setBarInFullscreen(!ShellState.barInFullscreen)
-                }
-            }
-
-            Row {
-                spacing: Theme.spaceMd
-                height: 44
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 170
                     text: "Weather in the bar"
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontNormal
@@ -1524,7 +1504,8 @@ FloatingWindow {
                     {k: "SUPER + A", d: "AI (terminal with the AI command)"},
                     {h: "Windows"},
                     {k: "SUPER + Q", d: "Close window"},
-                    {k: "SUPER + F", d: "Fullscreen"},
+                    {k: "SUPER + F", d: "Window alone (bar stays)"},
+                    {k: "SUPER + SHIFT + F", d: "Real fullscreen (games)"},
                     {k: "SUPER + arrows", d: "Move focus"},
                     {k: "SUPER + 1..0", d: "Go to workspace"},
                     {k: "SUPER + SHIFT + 1..0", d: "Send window to workspace"},

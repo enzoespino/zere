@@ -133,6 +133,19 @@ function M.setup(cfg)
   if not ok then
     log.error("misc (Hyprland wallpaper): " .. tostring(err))
   end
+
+  -- 5. No automatic HDR on fullscreen. Some apps (Obsidian, VS Code: Electron) make Hyprland switch the
+  -- output to HDR when they go fullscreen, which blanks the screen for a few seconds. The desktop is SDR
+  -- anyway; keep the color settings of the windows out of the output mode. Separate pcalls: a Hyprland
+  -- without one of these options only skips that one (and logs it).
+  for _, opt in ipairs({ "cm_auto_hdr", "cm_fs_passthrough" }) do
+    ok, err = pcall(function()
+      hl.config({ render = { [opt] = 0 } })
+    end)
+    if not ok then
+      log.error("render." .. opt .. ": " .. tostring(err))
+    end
+  end
 end
 
 return M

@@ -67,7 +67,12 @@ function M.setup(cfg)
   bind(mod .. " + Q", function()
     return hl.dsp.window.close()
   end)
+  -- SUPER+F: the window alone in its workspace, keeping the gaps, the wallpaper borders and the bar
+  -- (Hyprland "maximized"). SUPER+SHIFT+F: real fullscreen, for games (no bar, direct scanout, max FPS).
   bind(mod .. " + F", function()
+    return hl.dsp.window.fullscreen({ mode = "maximized", action = "toggle" })
+  end)
+  bind(mod .. " + SHIFT + F", function()
     return hl.dsp.window.fullscreen({ mode = "fullscreen", action = "toggle" })
   end)
 

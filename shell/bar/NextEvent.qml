@@ -17,6 +17,8 @@ Row {
 
     visible: ev !== null && minsLeft > -30 && minsLeft < 720
     spacing: Theme.spaceXs
+    // A little air between the icons and the event text.
+    leftPadding: Theme.spaceSm
 
     readonly property var urlRe: /https?:\/\/(meet\.google\.com|[\w.-]*zoom\.us|teams\.microsoft\.com|teams\.live\.com|[\w.-]*webex\.com|whereby\.com|meet\.jit\.si|discord\.gg)[^\s"'<>]*/
 

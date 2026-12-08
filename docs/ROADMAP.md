@@ -33,7 +33,7 @@ blur (`zere-*` namespaces, see `compositor/zere/rules.lua`). Next: study
 `Greetd` (own login screen).
 
 ## Shortcuts
-- `SUPER+F`: fullscreen (replaces the old floating `SUPER+V`, which went unused).
+- `SUPER+F`: window alone with gaps and bar (maximized); `SUPER+SHIFT+F`: real fullscreen for games.
 
 ## Animated wallpapers (GIF / video) · implemented in v0.6 with mpvpaper, needs testing
 Goal: best possible performance. Plan: use `mpvpaper` (Wayland layer surface
