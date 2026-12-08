@@ -2,9 +2,12 @@
 
 Zere: Hyprland (Lua) + Quickshell on CachyOS. Newest first.
 
+## 0.15.1: fix the config error from 0.15.0
+- `render.cm_fs_passthrough` does not exist in Hyprland 0.57 and showed a red "unknown config key" box after reloading. Removed; `render.cm_auto_hdr` (accepted) stays. Lesson recorded in `appearance.lua`: an unknown key is reported by Hyprland, not raised, so `pcall` cannot protect against it.
+
 ## 0.15.0: window-alone fullscreen, Bitwarden copy fix, bar spacing
 - **`SUPER+F` is now "window alone"**: Hyprland's maximized mode. The other windows of the workspace are covered, and the gaps, the wallpaper edges and the top bar stay. **`SUPER+SHIFT+F` is real fullscreen** (no bar, direct scanout) for games. The "Bar over fullscreen" setting is gone: the bar is always on the Top layer, so it shows with `SUPER+F` and hides in real fullscreen.
-- **HDR black screen:** some apps (Obsidian, VS Code) made Hyprland switch the output to HDR when they went fullscreen, blanking the screen for seconds. `render.cm_auto_hdr` and `render.cm_fs_passthrough` are now off (each in its own pcall; a Hyprland without them logs and carries on). `SUPER+F` avoids the switch altogether. If you ever want HDR for a game, turn it on for the session with `hyprctl keyword render:cm_auto_hdr 1` (not verified on the Lua config).
+- **HDR black screen:** some apps (Obsidian, VS Code) made Hyprland switch the output to HDR when they went fullscreen, blanking the screen for seconds. `render.cm_auto_hdr` is now off (`render.cm_fs_passthrough` was also set here, but it does not exist: fixed in 0.15.1). `SUPER+F` avoids the switch altogether. If you ever want HDR for a game, turn it on for the session with `hyprctl keyword render:cm_auto_hdr 1` (not verified on the Lua config).
 - **Bitwarden: Password now lands on the clipboard.** The old `wl-copy --paste-once` entry was consumed by the clipboard-history watcher before you could paste. It now uses a normal copy flagged `--sensitive` (the history skips it; older wl-clipboard falls back to a plain copy), works for any number of Ctrl+V, and clears after 30 s only if the clipboard still holds it. Done by `ShellState.copySecret`, so it survives the dropdown closing.
 - **Wallpaper picker:** the live preview is gone. The cards keep their look over the dimmed, blurred desktop, and the wallpaper changes only when you pick one.
 - **Top bar:** the icons right of the date (weather, updates) now sit in the same 32 px cells as the toggles on the left (night light, notifications...), with no extra spacing. The updates icon still shows only when there are updates.

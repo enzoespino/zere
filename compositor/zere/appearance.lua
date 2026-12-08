@@ -136,15 +136,14 @@ function M.setup(cfg)
 
   -- 5. No automatic HDR on fullscreen. Some apps (Obsidian, VS Code: Electron) make Hyprland switch the
   -- output to HDR when they go fullscreen, which blanks the screen for a few seconds. The desktop is SDR
-  -- anyway; keep the color settings of the windows out of the output mode. Separate pcalls: a Hyprland
-  -- without one of these options only skips that one (and logs it).
-  for _, opt in ipairs({ "cm_auto_hdr", "cm_fs_passthrough" }) do
-    ok, err = pcall(function()
-      hl.config({ render = { [opt] = 0 } })
-    end)
-    if not ok then
-      log.error("render." .. opt .. ": " .. tostring(err))
-    end
+  -- anyway. NOTE: an unknown key is NOT an error pcall can catch: Hyprland reports it on screen after
+  -- the config is read ("unknown config key"), so only keys confirmed on the real PC go here
+  -- (`render.cm_fs_passthrough` does not exist in 0.57: it showed that red error box).
+  ok, err = pcall(function()
+    hl.config({ render = { cm_auto_hdr = 0 } })
+  end)
+  if not ok then
+    log.error("render.cm_auto_hdr: " .. tostring(err))
   end
 end
 
