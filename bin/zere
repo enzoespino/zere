@@ -260,6 +260,20 @@ for m in json.load(sys.stdin):
   echo "},"
 }
 
+# After an upgrade: does the running system still match what is installed? A kernel whose modules were
+# removed, or a Hyprland binary replaced under a running session, need a reboot or a new login.
+restart_hint() {
+  local pid why=()
+  [[ -d "/usr/lib/modules/$(uname -r)" ]] || why+=("a new kernel")
+  pid="$(pgrep -x Hyprland 2>/dev/null | head -n1 || true)"
+  if [[ -n "$pid" ]] && readlink "/proc/$pid/exe" 2>/dev/null | grep -q '(deleted)'; then
+    why+=("a new Hyprland")
+  fi
+  if [[ ${#why[@]} -gt 0 ]]; then
+    warn "Restart needed for ${why[*]}: reboot (or log out and in) before relying on it."
+  fi
+}
+
 # Full system upgrade. Always -Syu (never -Sy: a stale database breaks Arch).
 cmd_upgrade() {
   say "Full system upgrade (snapper creates pre/post snapshots through its pacman hooks)."
@@ -273,6 +287,7 @@ cmd_upgrade() {
     say "Flatpak"
     flatpak update -y || true
   fi
+  restart_hint
   echo
   read -r -p "Done. Press Enter to close. " _ || true
 }

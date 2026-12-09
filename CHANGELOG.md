@@ -2,6 +2,15 @@
 
 Zere: Hyprland (Lua) + Quickshell on CachyOS. Newest first.
 
+## 1.0.0: first stable release
+The 0.15.1 feature set, declared stable after a last review. Changes made in the review:
+- **`zere upgrade` now says when a restart is needed** (the running kernel's modules are gone, or Hyprland was replaced under a running session), the same check Omarchy does after its updates.
+- The `zere-greeter-switch.service` polkit rule now allows only `start` and `stop` of that one unit, for the local active session.
+- Dead code removed: the no-op `setMode` / `toggleMode` (and the `theme toggle` IPC call), and the unused glass-tuning setters and timer in `ShellState`. A `blur_size` / `glass_alpha` already saved in `state.json` is still honored.
+- `docs/ROADMAP.md` rewritten for what comes after 1.0 (it still listed finished items); the IPC docs line fixed.
+- Reviewed and left as they are: state files live in a `chmod 700` directory (calendar links and the Bitwarden server URL are private), the system copy in `/usr/share/zere` is root-owned and not group/other writable, temp files use `mktemp`, no `eval` or `curl | sh`, and QML passes values to `sh -c` as arguments, not by concatenation.
+- Not run here: `shellcheck`, `luacheck`, `qmllint` (not installed in this environment); GitHub Actions or `make check` on the PC cover them.
+
 ## 0.15.1: fix the config error from 0.15.0
 - `render.cm_fs_passthrough` does not exist in Hyprland 0.57 and showed a red "unknown config key" box after reloading. Removed; `render.cm_auto_hdr` (accepted) stays. Lesson recorded in `appearance.lua`: an unknown key is reported by Hyprland, not raised, so `pcall` cannot protect against it.
 

@@ -54,13 +54,9 @@ ShellRoot {
     WallpaperPicker {}
     ClipboardHistory {}
 
-    // `quickshell -c zere ipc call theme toggle` (no shortcut; light/dark follows the palette)
     IpcHandler {
         target: "theme"
 
-        function toggle(): void {
-            ShellState.toggleMode();
-        }
         // paper | paperLight | glass | frostedDeep | frostedLight (`zere style <name>`)
         function style(name: string): void {
             ShellState.setStyle(name);

@@ -687,13 +687,6 @@ Singleton {
         }, null, 2));
     }
 
-    // Kept for old callers (IPC); the palette is always dark now.
-    function setMode(m) {
-    }
-
-    function toggleMode() {
-    }
-
     // name: one of styleNames
     function setStyle(name) {
         if (styleNames.indexOf(name) < 0)
@@ -814,29 +807,6 @@ Singleton {
         calendarRaw = [];
         calendarAt = 0;
         save();
-    }
-
-    // Accent color: "#rrggbb", or "" to follow the wallpaper again.
-    // Live glass tuning: applied (and Hyprland reloaded) shortly after the last change.
-    Timer {
-        id: glassDebounce
-        interval: 300
-        onTriggered: {
-            applier.running = false;
-            applier.running = true;
-        }
-    }
-
-    function setBlurSize(v) {
-        blurSize = Math.max(0, Math.min(24, Math.round(v)));
-        save();
-        glassDebounce.restart();
-    }
-
-    function setGlassAlpha(v) {
-        glassAlpha = v < 0 ? -1 : Math.max(0, Math.min(1, v));
-        save();
-        glassDebounce.restart();
     }
 
     function setAccentNone(v) {

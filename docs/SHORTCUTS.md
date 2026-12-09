@@ -72,4 +72,4 @@ Any shell action can be triggered over IPC:
 `quickshell -c zere ipc call <module> <function>`, with
 `launcher toggle`, `notifications toggleCenter|toggleDnd|clear`,
 `control toggle`, `clipboard toggle`, `wallpaper toggle`,
-`osd brightness`, `session lock|menu` and `theme toggle|set dark|light`.
+`osd brightness`, `session lock|menu` and `theme style <name>|dump`.

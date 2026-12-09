@@ -21,12 +21,6 @@ v0.4 uses translucent surfaces with a specular highlight plus Hyprland's per-lay
 blur (`zere-*` namespaces, see `compositor/zere/rules.lua`). Next: study
 `Quickshell.Wayland.BackgroundEffect` for blur drawn by the shell itself.
 
-## Phase 7 leftovers
-- Own login screen (greetd + a Quickshell greeter).
-- Graphical settings app (the control panel covers the basics for now).
-- `zere update` with Btrfs snapshots.
-- Brightness OSD and battery details in the control panel.
-
 ## Quickshell modules already available for later phases
 `Notifications` (notification server), `Bluetooth`, `Networking`, `Mpris`,
 `UPower` (laptop profile), `Polkit`, `Pam` + `WlSessionLock` (lock screen) and
@@ -50,13 +44,17 @@ The bar is transparent; its text color follows the luminance of the top strip
 of the wallpaper (ImageMagick probe in `ShellState.qml`). Later: re-probe per
 monitor and follow video frames.
 
-## Still open after v0.6
-- Own greeter (Quickshell) on top of greetd; `--with-login` currently uses tuigreet.
-- Graphical settings app.
-- Shell-drawn blur via `BackgroundEffect.blurRegion` on each PanelWindow, if Hyprland supports `ext-background-effect-v1`.
-- Per-monitor luminance probe and per-monitor wallpapers.
+## After 1.0
+Done and shipped in 1.0: own greeter (greetd + Quickshell), settings app, `zere update` with a snapper
+snapshot and migrations, notch bar, boot splash, lock-screen user switch.
 
-## Status after v0.7
-All planned features exist in code. Left on purpose: shell-drawn blur (`BackgroundEffect`),
-per-monitor luminance for the bar text (it uses the average), Btrfs rollback beyond the
-`snapper` snapshot in `zere update`. The next phase is testing and style tuning, then v1.0.
+Next, in rough order:
+- **Verify on real hardware** what is still only written: the laptop profile, GRUB and systemd-boot, an
+  all-Intel or all-AMD machine, `zere greeter fast on` with an encrypted disk, the user switch from the
+  lock screen. A feature counts as verified only when it was run there.
+- **More than one machine:** `zere doctor` on a clean install of each profile, in CI where possible.
+- **Hyprland / Quickshell updates:** keep `versions.lock` current; test each new release in the VM
+  before moving the real PC (`IgnorePkg` until then).
+- Shell-drawn blur (`BackgroundEffect.blurRegion`) if Hyprland supports `ext-background-effect-v1`.
+- Per-monitor luminance for the bar text (it uses the average now) and per-monitor video wallpapers.
+- Btrfs rollback beyond the snapper snapshot taken by `zere update`.

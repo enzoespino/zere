@@ -115,6 +115,7 @@ KeyringMode=shared
 polkit.addRule(function(action, subject) {
   if (action.id == "org.freedesktop.systemd1.manage-units" &&
       action.lookup("unit") == "zere-greeter-switch.service" &&
+      (action.lookup("verb") == "start" || action.lookup("verb") == "stop") &&
       subject.local && subject.active) {
     return polkit.Result.YES;
   }
