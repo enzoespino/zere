@@ -59,3 +59,4 @@ hyprsunset
 pacman-contrib
 btop
 lm_sensors
+thefuck

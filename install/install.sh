@@ -7,7 +7,7 @@
 #   --profile       vm | desktop | laptop (default: desktop)
 #   (apps)          with no app flag and a terminal, an interactive menu asks what to install
 #   --all-apps      install every app listed in install/apps.txt
-#   --apps a,b,c    install only those keys from install/apps.txt (e.g. zen,vscode,discord)
+#   --apps a,b,c    install only those keys from install/apps.txt (e.g. zen,vscode,vesktop)
 #   --no-apps       install no optional apps
 #   --no-splash     do not install the Zere boot splash (Plymouth theme; replaces the distribution one by default)
 #   --no-quiet-boot do not add the quiet-boot kernel parameters (by default they are added, with a backup of the bootloader config)
@@ -239,6 +239,22 @@ if [[ "$APPS_MODE" != none ]] || (( STEAM )); then
   install_apps
 fi
 
+# LazyVim: the official starter, only when there is no Neovim config yet (never overwrites yours).
+if [[ -n "${CHOSEN[lazyvim]:-}" ]]; then
+  nvim_dir="$HOME/.config/nvim"
+  if [[ -e "$nvim_dir" || -L "$nvim_dir" ]]; then
+    say "LazyVim: $nvim_dir already exists, left as it is."
+  elif (( DRY )); then
+    echo "[dry-run] git clone https://github.com/LazyVim/starter $nvim_dir"
+  elif git clone --depth 1 https://github.com/LazyVim/starter "$nvim_dir" >/dev/null 2>&1; then
+    rm -rf "$nvim_dir/.git"
+    say "LazyVim starter installed in $nvim_dir (the first 'nvim' downloads the plugins)."
+  else
+    rm -rf "$nvim_dir"
+    warn "Could not download the LazyVim starter. Later: git clone https://github.com/LazyVim/starter ~/.config/nvim && rm -rf ~/.config/nvim/.git"
+  fi
+fi
+
 if (( VIDEO )); then
   say "Installing video wallpaper support"
   mapfile -t VIDEO_PKGS < <(list "$REPO/install/packages-video.txt")
@@ -300,6 +316,15 @@ if status is-interactive; and test -x $HOME/.local/bin/zere-banner
     end
 end
 # <<< zere banner
+FISH
+    # `fuck` (thefuck): corrects the previous command. Its own managed block, so it can change on its own.
+    sed -i '/^# >>> zere fuck/,/^# <<< zere fuck/d' "$cf"
+    cat >> "$cf" <<'FISH'
+# >>> zere fuck (managed by the Zere installer)
+if status is-interactive; and type -q thefuck
+    thefuck --alias | source
+end
+# <<< zere fuck
 FISH
   fi
 fi

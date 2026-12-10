@@ -4,7 +4,7 @@ A personal desktop environment on top of **CachyOS**, using **Hyprland (Lua conf
 
 > **Personal project.** It is built for my own use across several machines. The documentation is here for anyone who wants to explore it or take inspiration, but **I offer no support**: no guarantees, and issues and requests are not handled.
 
-Installing on a real PC (and moving from Omarchy): see `docs/REAL-PC.md`.
+Installing on a real PC (and moving from Omarchy): see `docs/REAL-PC.md`. **What gets installed, with diagrams: `docs/INSTALL.md`.**
 
 Inspired by [Omarchy](https://omarchy.org) and [HyDE](https://github.com/HyDE-Project/HyDE). Zere does not depend on either of them: it only needs CachyOS.
 
@@ -42,7 +42,7 @@ config/            User configuration example
 install/           Installer and package lists
 tools/             Utilities (version recording, checks)
 bin/               `zere` CLI (update, doctor, reload, logs, monitors)
-docs/              Documentation (start with REAL-PC.md)
+docs/              Documentation (start with REAL-PC.md; INSTALL.md shows what is installed)
 migrations/        One-off steps `zere update` runs between versions
 branding/          Boot splash (Plymouth) and logo
 tests/             Unit tests (`make check` runs the whole quality gate)
