@@ -1,7 +1,8 @@
 // Updates dropdown: how many updates are pending (repo / AUR) and buttons to
-// update the system or Zere itself in a terminal.
-//   Update system -> `zere upgrade`   (pacman -Syu and AUR, with snapshot)
-//   Update Zere   -> `zere update`    (pull the repo and reinstall the config)
+// update everything, the system or Zere itself in a terminal.
+//   Update all    -> `zere update`            (Zere, then the whole system)
+//   Update system -> `zere upgrade`           (pacman -Syu, AUR, flatpak, with snapshot)
+//   Update Zere   -> `zere update --system`   (pull the repo and reinstall the config only)
 // The terminal comes from ZERE_TERMINAL (default ghostty).
 import QtQuick
 import Quickshell
@@ -79,6 +80,13 @@ Item {
 
             Chip {
                 icon: String.fromCodePoint(0xF06B0)
+                label: "Update all"
+                active: root.repo + root.aur > 0
+                onClicked: root.run([ShellState.zereBin, "update"])
+            }
+
+            Chip {
+                icon: String.fromCodePoint(0xF06B0)
                 label: "Update system"
                 active: root.repo + root.aur > 0
                 onClicked: root.run([ShellState.zereBin, "upgrade"])
@@ -87,7 +95,7 @@ Item {
             Chip {
                 icon: String.fromCodePoint(0xF0493)
                 label: "Update Zere"
-                onClicked: root.run([ShellState.zereBin, "update"])
+                onClicked: root.run([ShellState.zereBin, "update", "--system"])
             }
 
             Chip {

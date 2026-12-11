@@ -69,7 +69,7 @@ cd ~/zere
 ./install/install.sh                    # install (asks which optional apps you want)
 ```
 
-Profiles: `desktop`, `laptop`, `vm` (`--profile`). After installing, `zere doctor` checks the setup and `zere update` pulls new versions.
+Profiles: `desktop`, `laptop`, `vm` (`--profile`). After installing, `zere doctor` checks the setup and `zere update` updates everything (Zere, then the system: pacman, AUR, flatpak). `zere update --system` updates only Zere itself; `zere update --check` only looks.
 Without the greeter (`--no-greeter`) you log in on tty1 and Hyprland starts by itself. Manual start: `uwsm start hyprland.desktop`.
 
 Main shortcuts: `SUPER+RETURN` terminal · `SUPER+SPACE` launcher · `SUPER+Q` close · `SUPER+F` window alone · `SUPER+SHIFT+F` real fullscreen · `SUPER+B` passwords · `SUPER+C` code editor · `SUPER+L` lock. Full list in `docs/SHORTCUTS.md`.
@@ -79,8 +79,5 @@ Main shortcuts: `SUPER+RETURN` terminal · `SUPER+SPACE` launcher · `SUPER+Q` c
 Running daily on a CachyOS desktop (Hyprland and Quickshell versions in `versions.lock`). The release history is in `CHANGELOG.md`; a change is only listed as verified when it was checked on real hardware.
 
 ## License
-
-GPL-3.0. See `LICENSE`.
-
 
 GPL-3.0. See `LICENSE`.

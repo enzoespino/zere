@@ -2,7 +2,7 @@
 # Zere · command line helper.
 #
 # Usage: zere <command>
-#   update [--check|--system|--set-remote URL]  pull the new version from GitHub and reinstall with your profile (desktop/laptop)
+#   update [--check|--system|--set-remote URL]  update everything: Zere (from GitHub) and then the whole system; --system = only Zere itself
 #   style paper|paperLight|glass|frostedDeep|frostedLight   switch the visual style
 #   theme [apply|show]           regenerate / print the palette (accent from the wallpaper)
 #   diag       when a shortcut stops working: instances, IPC, binds, reloads
@@ -74,16 +74,17 @@ update_explain() {
 }
 
 # zere update [--check] [--system] [--set-remote URL]
-#   (no flags)    pull the new version from the remote and reinstall with the profile you installed (desktop/laptop)
-#   --check       only say whether a new version exists (exit 0 up to date, 10 update available)
-#   --system      after updating Zere, also run the full system upgrade (zere upgrade)
+#   (no flags)    update everything: pull the new Zere and reinstall with your profile, then the full
+#                 system upgrade (zere upgrade: pacman, AUR, flatpak)
+#   --system      only Zere itself: pull, reinstall, migrate; no package upgrade
+#   --check       only say whether a new Zere exists (exit 0 up to date, 10 update available)
 #   --set-remote  turn a tarball install into a git checkout of that remote; files stay as they are
 cmd_update() {
-  local check=0 system=0 url=""
+  local check=0 zere_only=0 url=""
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --check) check=1 ;;
-      --system) system=1 ;;
+      --system) zere_only=1 ;;
       --set-remote) shift; url="${1:-}"; [[ -n $url ]] || { bad "--set-remote needs a URL"; exit 2; } ;;
       *) bad "unknown option: $1"; exit 2 ;;
     esac
@@ -129,7 +130,7 @@ cmd_update() {
     cmd_migrate || warn "a migration failed; update finished anyway. See 'zere migrate status'."
     say "Zere updated. Run 'zere reload' or log in again."
   fi
-  [[ $system -eq 1 ]] && cmd_upgrade
+  if [[ $zere_only -eq 0 ]]; then cmd_upgrade; fi
   return 0
 }
 
