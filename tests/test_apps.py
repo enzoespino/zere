@@ -7,6 +7,15 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 
 
+def block_keys():
+    keys = []
+    for raw in (ROOT / "install" / "blocks.txt").read_text().splitlines():
+        f = [x.strip() for x in raw.split("|")]
+        if f[0] == "block":
+            keys.append(f[1])
+    return keys
+
+
 def app_rows():
     rows = []
     for raw in (ROOT / "install" / "apps.txt").read_text().splitlines():
@@ -20,8 +29,9 @@ class AppsTest(unittest.TestCase):
     def test_rows_are_well_formed(self):
         keys = set()
         for r in app_rows():
-            self.assertEqual(len(r), 6, r)
-            key, _label, src, pkgs, default, _desc = r
+            self.assertEqual(len(r), 7, r)
+            key, block, _label, src, pkgs, default, _desc = r
+            self.assertIn(block, block_keys(), r)
             self.assertNotIn(key, keys, "duplicate key " + key)
             keys.add(key)
             self.assertIn(src, ("pacman", "aur", "flatpak"), r)
@@ -29,7 +39,7 @@ class AppsTest(unittest.TestCase):
             self.assertTrue(pkgs, r)
 
     def test_one_vscode_only(self):
-        pkgs = " ".join(r[3] for r in app_rows()).split()
+        pkgs = " ".join(r[4] for r in app_rows()).split()
         self.assertNotIn("code", pkgs, "the open-source build conflicts with visual-studio-code-bin (both own /usr/bin/code)")
         self.assertIn("visual-studio-code-bin", pkgs)
 
@@ -46,7 +56,14 @@ class AppsTest(unittest.TestCase):
     def test_lazyvim_has_what_it_needs(self):
         row = next(r for r in app_rows() if r[0] == "lazyvim")
         for need in ("neovim", "ripgrep", "fd", "gcc"):
-            self.assertIn(need, row[3].split())
+            self.assertIn(need, row[4].split())
+
+    def test_requested_apps_exist(self):
+        keys = {r[0]: r for r in app_rows()}
+        for k in ("obsidian", "docker", "heroic", "virtmanager", "vesktop"):
+            self.assertIn(k, keys)
+        self.assertEqual(keys["heroic"][1], "gaming")
+        self.assertEqual(keys["virtmanager"][1], "programming")
 
     def test_install_map_is_current(self):
         r = subprocess.run([sys.executable, "-I", str(ROOT / "tools" / "gen-install-map.py"), "--check"],

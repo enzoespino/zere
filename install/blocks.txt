@@ -1,0 +1,14 @@
+# Blocks of apps for the installer menu. Two kinds of lines:
+#   block  | key | Name | what it holds
+#   preset | letter | Name | blocks (comma separated, or "all")
+# Apps are assigned to a block in install/apps.txt (second column).
+block|daily|Daily|Browser, passwords and music
+block|programming|Programming|Editors, Git, containers and virtual machines
+block|gaming|Gaming|Game launchers
+block|media|Media and creative|Players, recording, image editing and 3D printing
+block|productivity|Productivity|Notes, office and PDFs
+block|social|Social|Chat
+block|terminal|Terminal and extras|Terminal tools, torrents, printing and local AI
+preset|w|Work PC|daily,programming,productivity,social
+preset|l|Leisure PC|daily,gaming,media,social
+preset|b|Both|all

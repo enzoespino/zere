@@ -22,7 +22,7 @@ EXTRAS = [
     ("Gemini CLI (if missing)", "gemini-cli, or npm `@google/gemini-cli`", "install/install.sh", "`SUPER+A` opens it"),
     ("`--with-tailscale`", "tailscale (+ enables tailscaled)", "install/install.sh", "Bar indicator and dropdown"),
     ("`--with-video-wallpaper`", "mpv, ffmpeg, mpvpaper (AUR)", "install/packages-video.txt", "Video and GIF wallpapers"),
-    ("`--with-steam`", "steam", "install/apps.txt", "Pacman asks which drivers to use"),
+    ("`--with-steam` (or the Gaming block)", "steam", "install/apps.txt", "Pacman asks which drivers to use"),
     ("`--profile laptop`", "upower, power-profiles-daemon, brightnessctl", "install/packages-laptop.txt", "Battery and power profile"),
 ]
 
@@ -47,34 +47,46 @@ def read_groups(path):
     return [(n, p) for n, p in groups if p]
 
 
-def read_apps(path):
-    """[(section, [dict])]; `# Section` comments with up to 3 words are sections."""
-    sections, cur = [], None
+def read_blocks(path):
+    """([(key, name, desc)], [(letter, name, blocks)]) from install/blocks.txt."""
+    blocks, presets = [], []
     for raw in path.read_text().splitlines():
         line = raw.strip()
-        if not line:
-            continue
-        if line.startswith("#"):
-            name = line.lstrip("# ").strip()
-            if 1 <= len(name.split()) <= 3 and "|" not in name and not name.endswith(":") and not name.endswith("."):
-                cur = (name, [])
-                sections.append(cur)
+        if not line or line.startswith("#"):
             continue
         f = [x.strip() for x in line.split("|")]
-        if len(f) != 6:
-            raise SystemExit(f"apps.txt: expected 6 fields, got {len(f)}: {line}")
-        key, label, src, pkgs, default, desc = f
-        if cur is None:
-            cur = ("Apps", [])
-            sections.append(cur)
-        cur[1].append(dict(key=key, label=label, src=src, pkgs=pkgs, default=default == "y", desc=desc))
-    return [(n, a) for n, a in sections if a]
+        if f[0] == "block" and len(f) == 4:
+            blocks.append((f[1], f[2], f[3]))
+        elif f[0] == "preset" and len(f) == 4:
+            presets.append((f[1], f[2], f[3]))
+        else:
+            raise SystemExit(f"blocks.txt: bad line: {line}")
+    return blocks, presets
+
+
+def read_apps(path):
+    """[dict] from install/apps.txt (7 fields)."""
+    apps = []
+    for raw in path.read_text().splitlines():
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        f = [x.strip() for x in line.split("|")]
+        if len(f) != 7:
+            raise SystemExit(f"apps.txt: expected 7 fields, got {len(f)}: {line}")
+        key, block, label, src, pkgs, default, desc = f
+        apps.append(dict(key=key, block=block, label=label, src=src, pkgs=pkgs, default=default == "y", desc=desc))
+    return apps
 
 
 def build():
     base = read_groups(ROOT / "install" / "packages.txt")
-    apps = read_apps(ROOT / "install" / "apps.txt")
-    flat = [a for _, lst in apps for a in lst]
+    flat = read_apps(ROOT / "install" / "apps.txt")
+    blocks, presets = read_blocks(ROOT / "install" / "blocks.txt")
+    by_block = {k: [a for a in flat if a["block"] == k] for k, _, _ in blocks}
+    unknown = {a["block"] for a in flat} - set(by_block)
+    if unknown:
+        raise SystemExit("apps.txt uses blocks missing from blocks.txt: " + ", ".join(sorted(unknown)))
     n_base = sum(len(p) for _, p in base)
     n_rec = sum(1 for a in flat if a["default"])
     src_count = Counter(a["src"] for a in flat)
@@ -98,10 +110,10 @@ def build():
     w("    D --> G{Apps}")
     w("    E --> G")
     w("    F --> G")
-    w("    G -->|\"--no-apps\"| H[\"Nothing extra\"]")
+    w("    G -->|\"1 · only the essentials\"| H[\"Nothing extra\"]")
+    w("    G -->|\"2 · everything\"| J[\"All %d apps\"]" % len(flat))
+    w("    G -->|\"3 · choose blocks\"| K[\"Whole blocks, several at once<br/>or a preset: Work, Leisure, Both\"]")
     w("    G -->|\"--yes\"| I[\"Recommended<br/>%d apps\"]" % n_rec)
-    w("    G -->|\"--all-apps\"| J[\"Everything<br/>%d apps\"]" % len(flat))
-    w("    G -->|\"--apps a,b,c\"| K[\"Only the ones you name\"]")
     w("    H --> L{Extras}")
     w("    I --> L")
     w("    J --> L")
@@ -109,12 +121,25 @@ def build():
     w("    L --> M[\"Login screen, splash, Tailscale,<br/>video wallpapers, Steam\"]")
     w("```\n")
 
+    w("The installer asks one question: **only the essentials, everything, or choose blocks**. Blocks are chosen "
+      "whole and you can pick several (a work PC, a leisure PC, or both).\n")
+    w("| Block | Apps | Count |")
+    w("| --- | --- | --- |")
+    for k, name, desc in blocks:
+        w("| **%s** (`%s`) | %s | %d |" % (name, k, ", ".join(a["label"] for a in by_block[k]), len(by_block[k])))
+    w("")
+    w("| Preset | Blocks |")
+    w("| --- | --- |")
+    for letter, name, bl in presets:
+        w("| `%s` · **%s** | %s |" % (letter, name, "every block" if bl == "all" else bl.replace(",", ", ")))
+    w("")
     w("| You run | You get |")
     w("| --- | --- |")
+    w("| `./install/install.sh` | Base + the menu above |")
     w("| `./install/install.sh --no-apps` | Only the base (%d packages) and the extras you flag |" % n_base)
     w("| `./install/install.sh --yes` | Base + the **%d recommended apps** (✅ below), no questions |" % n_rec)
-    w("| `./install/install.sh` | Base + a menu where you answer for each app |")
-    w("| `./install/install.sh --all-apps` | Base + **all %d apps** (see the note on alternatives) |" % len(flat))
+    w("| `./install/install.sh --blocks programming,gaming` | Base + those blocks (letters `w`, `l`, `b` also work) |")
+    w("| `./install/install.sh --all-apps` | Base + **all %d apps** |" % len(flat))
     w("| `./install/install.sh --apps %s` | Base + only those apps |" % ",".join(a["key"] for a in flat if a["default"]))
     w("")
     w("```mermaid")
@@ -128,21 +153,26 @@ def build():
     for name, pkgs in base:
         w("**%s**\n" % name)
         w(" ".join("`%s`" % p for p in pkgs) + "\n")
+    cli = [p for _, pk in read_groups(ROOT / "install" / "packages-cli.txt") for p in pk]
+    w("**Modern command line tools** (wired into fish: `ls` is `eza`, `cat` is `bat`, `cd` is `zoxide`, "
+      "`Ctrl+R` is `atuin`, `lg` opens `lazygit`, `y` opens `yazi`...)\n")
+    w(" ".join("`%s`" % p for p in cli) + "\n")
     w("Also set up, not packages: the `zere` command, links in `~/.config/hypr` and `~/.config/quickshell/zere`, "
-      "the terminal banner and the `fuck` alias in fish, the wallpapers, and the system copy in `/usr/share/zere`.\n")
+      "the terminal banner (CPU, GPU, RAM, disk, IP), the `fuck` alias and the CLI aliases in fish, git and lazygit using `delta`, the wallpapers, and the system copy in `/usr/share/zere`.\n")
 
     w("## Apps\n")
     w("✅ = installed with `--yes` (recommended)  ·  ⬜ = only if you choose it  ·  🟦 repo  ·  🟧 AUR  ·  🟪 flatpak\n")
-    for name, lst in apps:
+    for k, name, desc in blocks:
         w("### %s\n" % name)
+        w("%s.\n" % desc)
         w("| | App | Source | Packages | What it is |")
         w("| --- | --- | --- | --- | --- |")
-        for a in lst:
+        for a in by_block[k]:
             mark = "✅" if a["default"] else "⬜"
             pk = " ".join("`%s`" % p for p in a["pkgs"].split())
             w("| %s | **%s** (`%s`) | %s | %s | %s |" % (mark, a["label"], a["key"], SOURCE_BADGE.get(a["src"], a["src"]), pk, a["desc"].replace("|", "/")))
         w("")
-    w("> `--all-apps` installs every row. Rows that overlap: `rbw` and the Bitwarden desktop app + CLI, "
+    w("> Everything installs every row. Rows that overlap: `rbw` and the Bitwarden desktop app + CLI, "
       "and `spotify` with `spotify-player`. Use `--apps` to pick one of each.\n")
 
     w("## Extras by option\n")

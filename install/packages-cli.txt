@@ -1,0 +1,24 @@
+# Modern command line tools, installed by install.sh one by one: a name that is missing from the
+# repositories only skips that tool (the base list above fails as a whole when one name is wrong).
+# They are wired into fish by the "zere cli" block (aliases, abbreviations, zoxide, atuin, fzf).
+paru
+eza
+bat
+zoxide
+fd
+ripgrep
+dust
+duf
+procs
+btop
+tealdeer
+git-delta
+sd
+xh
+yazi
+television
+fzf
+atuin
+lazygit
+lazydocker
+fastfetch

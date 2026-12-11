@@ -5,10 +5,11 @@
 #
 #   --dry-run       show what would happen without touching anything
 #   --profile       vm | desktop | laptop (default: desktop)
-#   (apps)          with no app flag and a terminal, an interactive menu asks what to install
+#   (apps)          with no app flag and a terminal, a menu asks: only the essentials, everything, or blocks
+#   --blocks a,b    install whole blocks of apps (install/blocks.txt: daily,programming,gaming,media,...)
 #   --all-apps      install every app listed in install/apps.txt
 #   --apps a,b,c    install only those keys from install/apps.txt (e.g. zen,vscode,vesktop)
-#   --no-apps       install no optional apps
+#   --no-apps       install no optional apps (only the essentials)
 #   --no-splash     do not install the Zere boot splash (Plymouth theme; replaces the distribution one by default)
 #   --no-quiet-boot do not add the quiet-boot kernel parameters (by default they are added, with a backup of the bootloader config)
 #   --yes           no questions: recommended apps only (the ones marked y in apps.txt)
@@ -31,8 +32,9 @@ REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 . "$REPO/install/lib-omarchy.sh"
 DRY=0
 PROFILE="desktop"
-APPS_MODE=""   # '' = ask (or recommended without a terminal) | all | none | list | recommended
+APPS_MODE=""   # '' = ask (or recommended without a terminal) | all | none | list | blocks | recommended
 APPS_LIST=""
+BLOCKS_LIST=""
 YES=0
 SPLASH=1   # Zere boot splash (Plymouth); --no-splash skips it
 QUIET=1    # quiet boot is part of the setup; --no-quiet-boot skips it
@@ -51,6 +53,7 @@ while [[ $# -gt 0 ]]; do
     --no-apps) APPS_MODE=none ;;
     --all-apps) APPS_MODE=all ;;
     --apps) APPS_MODE=list; APPS_LIST="${2:?missing app list}"; shift ;;
+    --blocks) APPS_MODE=blocks; BLOCKS_LIST="${2:?missing block list}"; shift ;;
     --yes|-y) YES=1 ;;
     --quiet-boot) QUIET=1 ;;
     --no-quiet-boot) QUIET=0 ;;
@@ -112,6 +115,26 @@ if (( ! DRY )); then
 fi
 run sudo pacman -Syu --needed --noconfirm "${PKGS[@]}"
 
+# 2-cli. Modern command line tools (install/packages-cli.txt), one by one: a missing name skips only that one.
+say "Installing command line tools"
+mapfile -t CLI_PKGS < <(list "$REPO/install/packages-cli.txt")
+if (( DRY )); then
+  echo "[dry-run] pacman -S --needed ${CLI_PKGS[*]}"
+else
+  cli_ok=(); cli_missing=()
+  for p in $(pacman -T "${CLI_PKGS[@]}" || true); do
+    if pacman -Si "$p" >/dev/null 2>&1; then cli_ok+=("$p"); else cli_missing+=("$p"); fi
+  done
+  if [[ ${#cli_ok[@]} -gt 0 ]]; then
+    sudo pacman -S --needed --noconfirm "${cli_ok[@]}" || warn "Some command line tools failed to install; run: sudo pacman -S --needed ${cli_ok[*]}"
+  fi
+  if [[ ${#cli_missing[@]} -gt 0 ]]; then
+    warn "Not in the repositories (skipped): ${cli_missing[*]}"
+  fi
+  # tldr pages for tealdeer (no harm when offline)
+  if command -v tldr >/dev/null 2>&1; then tldr --update >/dev/null 2>&1 || warn "tldr --update failed (offline?); run it later."; fi
+fi
+
 # 2a. AI: SUPER+A opens a terminal running the Gemini CLI (the command can be
 # changed in Settings > General). Packaged in the repos when available, else npm.
 if ! command -v gemini >/dev/null 2>&1; then
@@ -125,19 +148,31 @@ if ! command -v gemini >/dev/null 2>&1; then
   fi
 fi
 
-# 2b. Optional apps (install/apps.txt): everything, a chosen list, or an
-#     interactive menu. Apps CachyOS or you already have are skipped.
-declare -A APP_LABEL APP_SRC APP_PKG APP_DEF APP_DESC
+# 2b. Optional apps (install/apps.txt), chosen in blocks (install/blocks.txt): nothing but the
+#     essentials, everything, or whole blocks (several at once). Apps that are already there are skipped.
+trim() { local v="$*"; v="${v#"${v%%[![:space:]]*}"}"; printf '%s' "${v%"${v##*[![:space:]]}"}"; }
+declare -A APP_LABEL APP_BLOCK APP_SRC APP_PKG APP_DEF APP_DESC
 APP_KEYS=()
-while IFS='|' read -r key label src pkg def desc; do
-  key="$(echo "$key" | xargs)"; [[ -n "$key" ]] || continue
+while IFS='|' read -r key blk label src pkg def desc; do
+  key="$(trim "$key")"; [[ -n "$key" ]] || continue
   APP_KEYS+=("$key")
-  APP_LABEL[$key]="$(echo "$label" | xargs)"
-  APP_SRC[$key]="$(echo "$src" | xargs)"
-  APP_PKG[$key]="$(echo "$pkg" | xargs)"
-  APP_DEF[$key]="$(echo "$def" | xargs)"
-  APP_DESC[$key]="$(echo "$desc" | xargs)"
+  APP_BLOCK[$key]="$(trim "$blk")"
+  APP_LABEL[$key]="$(trim "$label")"
+  APP_SRC[$key]="$(trim "$src")"
+  APP_PKG[$key]="$(trim "$pkg")"
+  APP_DEF[$key]="$(trim "$def")"
+  APP_DESC[$key]="$(trim "$desc")"
 done < <(list "$REPO/install/apps.txt")
+
+declare -A BLOCK_NAME BLOCK_DESC PRESET_NAME PRESET_BLOCKS
+BLOCK_KEYS=(); PRESET_KEYS=()
+while IFS='|' read -r kind a b c; do
+  kind="$(trim "$kind")"; a="$(trim "$a")"
+  case "$kind" in
+    block) BLOCK_KEYS+=("$a"); BLOCK_NAME[$a]="$(trim "$b")"; BLOCK_DESC[$a]="$(trim "$c")" ;;
+    preset) PRESET_KEYS+=("$a"); PRESET_NAME[$a]="$(trim "$b")"; PRESET_BLOCKS[$a]="$(trim "$c")" ;;
+  esac
+done < <(list "$REPO/install/blocks.txt")
 
 app_installed() {  # first package of the entry is the marker
   local first="${APP_PKG[$1]%% *}"
@@ -150,24 +185,54 @@ app_installed() {  # first package of the entry is the marker
 declare -A CHOSEN
 if (( STEAM )); then CHOSEN[steam]=1; fi
 
+# Mark every app of a block as chosen.
+choose_block() {
+  local blk="$1" k found=0
+  for k in "${APP_KEYS[@]}"; do
+    if [[ "${APP_BLOCK[$k]}" == "$blk" ]]; then CHOSEN[$k]=1; found=1; fi
+  done
+  (( found )) || warn "Unknown or empty block '$blk' (see install/blocks.txt)"
+}
+
+# Blocks from a list ("daily,gaming"), which may also hold preset letters (w, l, b) and "all".
+choose_blocks_from() {
+  local tok blk
+  for tok in ${1//,/ }; do
+    if [[ "$tok" == all ]]; then
+      for blk in "${BLOCK_KEYS[@]}"; do choose_block "$blk"; done
+    elif [[ -n "${PRESET_BLOCKS[$tok]:-}" ]]; then
+      choose_blocks_from "$([[ "${PRESET_BLOCKS[$tok]}" == all ]] && echo all || echo "${PRESET_BLOCKS[$tok]}")"
+    elif [[ "$tok" =~ ^[0-9]+$ ]] && (( tok >= 1 && tok <= ${#BLOCK_KEYS[@]} )); then
+      choose_block "${BLOCK_KEYS[$((tok - 1))]}"
+    else
+      choose_block "$tok"
+    fi
+  done
+}
+
+# The apps of a block, for the menu ("Zen Browser, Bitwarden, ...").
+block_apps() {
+  local blk="$1" k out=()
+  for k in "${APP_KEYS[@]}"; do [[ "${APP_BLOCK[$k]}" == "$blk" ]] && out+=("${APP_LABEL[$k]}"); done
+  local IFS=,; echo "${out[*]}" | sed 's/,/, /g'
+}
+
 choose_apps() {
-  local mode="$APPS_MODE" k ans
+  local mode="$APPS_MODE" k ans i
   if [[ -z "$mode" ]]; then
     if (( YES )) || [[ ! -t 0 ]]; then
       mode=recommended
     else
       echo
-      say "Optional apps"
-      echo "  1) Recommended  (Zen, Bitwarden, Spotify, VS Code)"
-      echo "  2) Everything   (all apps in install/apps.txt)"
-      echo "  3) Let me choose one by one"
-      echo "  4) None"
-      read -r -p "Choose [1-4, default 1]: " ans
-      case "${ans:-1}" in
+      say "Apps"
+      echo "  1) Only the essentials (no extra apps)"
+      echo "  2) Everything"
+      echo "  3) Choose blocks (several at once: programming, gaming, ...)"
+      read -r -p "Choose [1-3, default 3]: " ans
+      case "${ans:-3}" in
+        1) mode=none ;;
         2) mode=all ;;
-        3) mode=pick ;;
-        4) mode=none ;;
-        *) mode=recommended ;;
+        *) mode=pick ;;
       esac
     fi
   fi
@@ -175,6 +240,7 @@ choose_apps() {
     none) ;;
     all) for k in "${APP_KEYS[@]}"; do CHOSEN[$k]=1; done ;;
     recommended) for k in "${APP_KEYS[@]}"; do if [[ "${APP_DEF[$k]}" == y ]]; then CHOSEN[$k]=1; fi; done ;;
+    blocks) choose_blocks_from "$BLOCKS_LIST" ;;
     list)
       local item
       for item in ${APPS_LIST//,/ }; do
@@ -182,16 +248,21 @@ choose_apps() {
       done ;;
     pick)
       echo
-      for k in "${APP_KEYS[@]}"; do
-        if app_installed "$k"; then
-          echo "  - ${APP_LABEL[$k]}: already installed, skipping"
-          continue
-        fi
-        local hint="y/N"; [[ "${APP_DEF[$k]}" == y ]] && hint="Y/n"
-        read -r -p "  Install ${APP_LABEL[$k]} (${APP_DESC[$k]})? [$hint] " ans
-        if [[ -z "$ans" ]]; then [[ "${APP_DEF[$k]}" == y ]] && CHOSEN[$k]=1
-        elif [[ "$ans" =~ ^[yYsS] ]]; then CHOSEN[$k]=1; fi
-      done ;;
+      echo "Pick blocks. You can choose several: type their numbers or a letter, separated by spaces."
+      echo
+      i=1
+      for k in "${BLOCK_KEYS[@]}"; do
+        printf '  %d) %-20s %s\n' "$i" "${BLOCK_NAME[$k]}" "$(block_apps "$k")"
+        i=$((i + 1))
+      done
+      echo
+      for k in "${PRESET_KEYS[@]}"; do
+        printf '  %s) %-20s %s\n' "$k" "${PRESET_NAME[$k]}" "$([[ "${PRESET_BLOCKS[$k]}" == all ]] && echo "every block" || echo "${PRESET_BLOCKS[$k]}")"
+      done
+      echo
+      read -r -p "Your choice (for example: 1 3, or w; empty = none): " ans
+      choose_blocks_from "$ans"
+      ;;
   esac
 }
 
@@ -232,6 +303,13 @@ install_apps() {
     warn "Could not install: ${failed[*]}"
     warn "Check the name with:  paru -Ss <name>   then:  paru -S <package>"
   fi
+  # Services and groups are not touched for you: print what to run.
+  if [[ -n "${CHOSEN[docker]:-}" ]] && app_installed docker; then
+    say "Docker: sudo systemctl enable --now docker.socket && sudo usermod -aG docker \$USER  (log in again)"
+  fi
+  if [[ -n "${CHOSEN[virtmanager]:-}" ]] && app_installed virtmanager; then
+    say "Virtual machines: sudo systemctl enable --now libvirtd.socket && sudo usermod -aG libvirt \$USER  (log in again)"
+  fi
 }
 
 if [[ "$APPS_MODE" != none ]] || (( STEAM )); then
@@ -252,6 +330,32 @@ if [[ -n "${CHOSEN[lazyvim]:-}" ]]; then
   else
     rm -rf "$nvim_dir"
     warn "Could not download the LazyVim starter. Later: git clone https://github.com/LazyVim/starter ~/.config/nvim && rm -rf ~/.config/nvim/.git"
+  fi
+fi
+
+# git + lazygit use delta for diffs, but only where nothing is configured yet: a value you set stays.
+if command -v delta >/dev/null 2>&1 && command -v git >/dev/null 2>&1; then
+  git_default() {  # key value
+    if git config --global --get "$1" >/dev/null 2>&1; then return 0; fi
+    if (( DRY )); then echo "[dry-run] git config --global $1 $2"; else git config --global "$1" "$2"; fi
+  }
+  git_default core.pager delta
+  git_default interactive.diffFilter "delta --color-only"
+  git_default delta.navigate true
+  git_default delta.side-by-side true
+  lg_cfg="${XDG_CONFIG_HOME:-$HOME/.config}/lazygit/config.yml"
+  if [[ ! -e "$lg_cfg" ]]; then
+    if (( DRY )); then echo "[dry-run] write $lg_cfg (delta pager)"; else
+      mkdir -p "$(dirname "$lg_cfg")"
+      cat > "$lg_cfg" <<'YAML'
+# Created by the Zere installer. Edit freely: the installer never touches this file again.
+git:
+  pagers:
+    - pager: delta --dark --paging=never
+YAML
+    fi
+  elif ! grep -q 'pager' "$lg_cfg"; then
+    say "lazygit: $lg_cfg exists, left alone. For delta add under git:  pagers: [{pager: 'delta --dark --paging=never'}]"
   fi
 fi
 
@@ -316,6 +420,49 @@ if status is-interactive; and test -x $HOME/.local/bin/zere-banner
     end
 end
 # <<< zere banner
+FISH
+    # Modern CLI tools: its own managed block. Everything is guarded with `type -q`, so a missing tool
+    # leaves the classic command alone. Aliases (no expansion) replace the classic names; the TUIs get
+    # abbreviations; `y` is yazi's wrapper that changes directory when you quit.
+    sed -i '/^# >>> zere cli/,/^# <<< zere cli/d' "$cf"
+    cat >> "$cf" <<'FISH'
+# >>> zere cli (managed by the Zere installer; edit config.fish outside this block)
+if status is-interactive
+    type -q zoxide; and zoxide init fish --cmd cd | source
+    type -q atuin; and atuin init fish | source
+    type -q fzf; and fzf --fish | source
+
+    type -q eza; and alias ls='eza --icons --group-directories-first'
+    type -q eza; and alias ll='eza -la --icons --group-directories-first --git'
+    type -q eza; and alias lt='eza --tree --level=2 --icons'
+    type -q bat; and alias cat='bat --paging=never'
+    type -q fd; and alias find='fd'
+    type -q rg; and alias grep='rg'
+    type -q dust; and alias du='dust'
+    type -q duf; and alias df='duf'
+    type -q procs; and alias ps='procs'
+    type -q btop; and alias top='btop'
+    type -q tldr; and alias man='tldr'
+    type -q sd; and alias sed='sd'
+    type -q xh; and alias curl='xh'
+
+    type -q lazygit; and abbr -a lg lazygit
+    type -q lazydocker; and abbr -a ld lazydocker
+    type -q fastfetch; and abbr -a ff fastfetch
+    # `tv` is already television's own command name.
+
+    if type -q yazi
+        function y --description 'yazi, and cd to where you were when you quit'
+            set -l tmp (mktemp -t "yazi-cwd.XXXXXX")
+            command yazi $argv --cwd-file="$tmp"
+            if read -z cwd < "$tmp"; and test -n "$cwd"; and test "$cwd" != "$PWD"; and test -d "$cwd"
+                builtin cd -- "$cwd"
+            end
+            rm -f -- "$tmp"
+        end
+    end
+end
+# <<< zere cli
 FISH
     # `fuck` (thefuck): corrects the previous command. Its own managed block, so it can change on its own.
     sed -i '/^# >>> zere fuck/,/^# <<< zere fuck/d' "$cf"

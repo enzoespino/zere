@@ -27,16 +27,37 @@ up=$(uptime -p 2>/dev/null | sed 's/^up //')
 style=$(grep -o '"style": *"[A-Za-z]*"' "$st/theme.json" 2>/dev/null | head -n1 | sed 's/.*: *"\(.*\)"/\1/')
 sh_name=$(basename "${SHELL:-sh}")
 
+# Hardware lines. Each one is cheap (a /proc read or one small command) and optional: a missing tool
+# or an empty answer just leaves the line out.
+cpu=$(awk -F': *' '/^model name/ {print $2; exit}' /proc/cpuinfo 2>/dev/null \
+  | sed -E 's/\((R|TM)\)//g; s/ (CPU|Processor)( |$)/ /g; s/ @ .*//; s/[[:space:]]+/ /g; s/ with Radeon.*//; s/^ //; s/ $//')
+
+# Name inside the brackets when there is one: "NVIDIA TU106 [GeForce RTX 2060]" -> "GeForce RTX 2060".
+mapfile -t gpus < <(lspci -mm 2>/dev/null | awk -F'"' 'tolower($2) ~ /vga|3d|display/ {print $4 " " $6}' \
+  | sed -E 's/.*\[([^]]+)\].*/\1/; s/Advanced Micro Devices, Inc\. \[AMD\/ATI\] ?/AMD /; s/NVIDIA Corporation ?//; s/Intel Corporation ?/Intel /' | head -n 2)
+
+ram=$(awk '/^MemTotal/ {t=$2} /^MemAvailable/ {a=$2} END {if (t) printf "%.1f / %.1f GiB", (t-a)/1048576, t/1048576}' /proc/meminfo 2>/dev/null)
+
+# The disk the system runs from ("/").
+disk=$(df -h --output=used,size,pcent / 2>/dev/null | awk 'NR==2 {printf "%s / %s (%s)", $1, $2, $3}' | sed 's/G\b/ GiB/g; s/T\b/ TiB/g; s/M\b/ MiB/g')
+
+# Local address: the one used to reach the network (no traffic is sent).
+ip4=$(ip -4 -o route get 1.1.1.1 2>/dev/null | awk '{for (i = 1; i < NF; i++) if ($i == "src") {print $(i + 1); exit}}')
+
 info=(
   "${bold}${USER:-$(id -un)}${rst}${dim}@${rst}${bold}$(hostname -s 2>/dev/null || hostname)${rst}"
   "${dim}──────────────────────${rst}"
   "${acc}os${rst}      $os"
   "${acc}kernel${rst}  $kern"
-  "${acc}wm${rst}      Hyprland"
   "${acc}shell${rst}   Zere ${ver:-?}  ${dim}($sh_name)${rst}"
   "${acc}style${rst}   ${style:-?}"
   "${acc}uptime${rst}  ${up:-?}"
 )
+[[ -n $cpu ]] && info+=("${acc}cpu${rst}     $cpu")
+for g in "${gpus[@]}"; do [[ -n $g ]] && info+=("${acc}gpu${rst}     $g"); done
+[[ -n $ram ]] && info+=("${acc}ram${rst}     $ram")
+[[ -n $disk ]] && info+=("${acc}disk${rst}    $disk")
+[[ -n $ip4 ]] && info+=("${acc}ip${rst}      $ip4")
 
 # Widest info line without color codes.
 iw=0

@@ -1,41 +1,50 @@
-# Optional apps for the installer menu. Format:
-#   key | Label | source | package(s) | default (y/n) | description
+# Optional apps for the installer. Format:
+#   key | block | Label | source | package(s) | default (y/n) | description
+# block: one of the keys in install/blocks.txt. The installer asks for blocks, not for single apps.
 # source: pacman | aur | flatpak.  Several packages: separate them with spaces.
-# Not listed on purpose: what CachyOS already installs (Firefox, Fish, btop,
+# default: y = also installed by --yes (the "recommended" set).
+# Not listed on purpose: what CachyOS or the base list already installs (Firefox, Fish, btop,
 # fastfetch, micro, paru, ...). Apps that are already installed are skipped.
 #
-# Daily apps with a shortcut
-zen|Zen Browser|aur|zen-browser-bin|y|Browser (SUPER+W)
-bitwarden|Bitwarden|pacman|bitwarden|y|Password manager (SUPER+B)
-bw|Bitwarden CLI|pacman|bitwarden-cli|y|Needed by the bar button for quick access to your passwords (log in once with `bw login`)
-spotify|Spotify|aur|spotify|y|Music (SUPER+S). AUR package; if it fails on a GPG key: paru -S spotify again after importing the key it names
-vscode|Visual Studio Code|aur|visual-studio-code-bin|y|Code editor, the Microsoft build (SUPER+C)
-steam|Steam|pacman|steam|n|Games (SUPER+G; pacman asks you to pick drivers)
-# Development
-github-cli|GitHub CLI|pacman|github-cli|n|gh command line
-docker|Docker|pacman|docker docker-compose|n|Containers (you still need to enable the service)
-# Social
-vesktop|Vesktop (Discord)|aur|vesktop-bin|n|Discord client with Wayland support and themes (Zere themes it with the wallpaper colors)
-# Media
-vlc|VLC|pacman|vlc|n|Video player
-obs|OBS Studio|pacman|obs-studio|n|Streaming and recording
-gimp|GIMP|pacman|gimp|n|Image editor
+# Daily
+zen|daily|Zen Browser|aur|zen-browser-bin|y|Browser (SUPER+W)
+bitwarden|daily|Bitwarden|pacman|bitwarden|y|Password manager (SUPER+B)
+bw|daily|Bitwarden CLI|pacman|bitwarden-cli|y|Needed by the bar button for quick access to your passwords (log in once with `bw login`)
+spotify|daily|Spotify|aur|spotify|y|Music (SUPER+S). AUR package; if it fails on a GPG key: paru -S spotify again after importing the key it names
+#
+# Programming
+vscode|programming|Visual Studio Code|aur|visual-studio-code-bin|y|Code editor, the Microsoft build (SUPER+C)
+lazyvim|programming|LazyVim (Neovim)|pacman|neovim ripgrep fd lazygit tree-sitter-cli nodejs npm gcc|y|Neovim with the LazyVim setup. The installer puts the official LazyVim starter in ~/.config/nvim only if that folder does not exist yet; the first `nvim` run downloads the plugins
+github-cli|programming|GitHub CLI|pacman|github-cli|n|gh command line
+docker|programming|Docker|pacman|docker docker-compose|n|Containers (you still need to enable the service)
+virtmanager|programming|Virtual machines (QEMU/KVM)|pacman|virt-manager qemu-desktop libvirt dnsmasq edk2-ovmf swtpm|n|virt-manager with QEMU/KVM, UEFI and TPM support (after installing: enable libvirtd and join the libvirt group, the installer prints the commands)
+#
+# Gaming
+steam|gaming|Steam|pacman|steam|n|Games (SUPER+G; pacman asks you to pick drivers)
+heroic|gaming|Heroic Games Launcher|aur|heroic-games-launcher-bin|n|Epic, GOG and Amazon games on Linux
+#
+# Media and creative
+vlc|media|VLC|pacman|vlc|n|Video player
+mpv|media|mpv|pacman|mpv|n|Minimal video player
+obs|media|OBS Studio|pacman|obs-studio|n|Streaming and recording
+gimp|media|GIMP|pacman|gimp|n|Image editor
+swayimg|media|swayimg|pacman|swayimg|n|Minimal image viewer
+gpu-screen-recorder|media|GPU Screen Recorder|aur|gpu-screen-recorder|n|Low-overhead screen recording on NVIDIA/AMD
+cura|media|UltiMaker Cura|aur|cura-bin|n|3D printing slicer (AUR cura-bin; there is no repository package named ultimaker-cura)
+#
 # Productivity
-obsidian|Obsidian|pacman|obsidian|n|Notes
-libreoffice|LibreOffice|pacman|libreoffice-fresh|n|Office suite
-# Utilities
-qbittorrent|qBittorrent|pacman|qbittorrent|n|Torrent client
-printing|Printing|pacman|cups system-config-printer|n|Printers (Settings > Network > Printers)
-ollama|Ollama (local AI)|pacman|ollama|n|Run AI models on this PC (GPU build: `zere ai local`)
-yazi|Yazi (terminal file manager)|aur|yazi|n|Fast file manager for the terminal (works well inside Ghostty)
-spotify-player|spotify-player (terminal)|aur|spotify-player|n|Spotify in the terminal (Premium)
-mpv|mpv|pacman|mpv|n|Minimal video player
-zathura|Zathura (PDF)|pacman|zathura zathura-pdf-mupdf|n|Minimal PDF viewer
-swayimg|swayimg|pacman|swayimg|n|Minimal image viewer
-btop|btop|pacman|btop|n|Resource monitor for the terminal
-lazygit|lazygit|pacman|lazygit|n|Git interface for the terminal
-lazyvim|LazyVim (Neovim)|pacman|neovim ripgrep fd lazygit tree-sitter-cli nodejs npm gcc|y|Neovim with the LazyVim setup. The installer puts the official LazyVim starter in ~/.config/nvim only if that folder does not exist yet; the first `nvim` run downloads the plugins
-impala|impala (Wi-Fi terminal UI)|aur|impala|n|Manage Wi-Fi from the terminal
-bluetui|bluetui (Bluetooth terminal UI)|aur|bluetui|n|Manage Bluetooth from the terminal
-rbw|rbw (Bitwarden CLI)|aur|rbw|n|Bitwarden from the terminal, without the Electron app
-gpu-screen-recorder|GPU Screen Recorder|aur|gpu-screen-recorder|n|Low-overhead screen recording on NVIDIA/AMD
+obsidian|productivity|Obsidian|pacman|obsidian|n|Notes
+libreoffice|productivity|LibreOffice|pacman|libreoffice-fresh|n|Office suite
+zathura|productivity|Zathura (PDF)|pacman|zathura zathura-pdf-mupdf|n|Minimal PDF viewer
+#
+# Social
+vesktop|social|Vesktop (Discord)|aur|vesktop-bin|n|Discord client with Wayland support and themes (Zere themes it with the wallpaper colors)
+#
+# Terminal and extras
+spotify-player|terminal|spotify-player (terminal)|aur|spotify-player|n|Spotify in the terminal (Premium)
+impala|terminal|impala (Wi-Fi terminal UI)|aur|impala|n|Manage Wi-Fi from the terminal
+bluetui|terminal|bluetui (Bluetooth terminal UI)|aur|bluetui|n|Manage Bluetooth from the terminal
+rbw|terminal|rbw (Bitwarden CLI)|aur|rbw|n|Bitwarden from the terminal, without the Electron app
+qbittorrent|terminal|qBittorrent|pacman|qbittorrent|n|Torrent client
+printing|terminal|Printing|pacman|cups system-config-printer|n|Printers (Settings > Network > Printers)
+ollama|terminal|Ollama (local AI)|pacman|ollama|n|Run AI models on this PC (GPU build: `zere ai local`)

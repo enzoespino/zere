@@ -16,10 +16,10 @@ flowchart LR
     D --> G{Apps}
     E --> G
     F --> G
-    G -->|"--no-apps"| H["Nothing extra"]
+    G -->|"1 · only the essentials"| H["Nothing extra"]
+    G -->|"2 · everything"| J["All 29 apps"]
+    G -->|"3 · choose blocks"| K["Whole blocks, several at once<br/>or a preset: Work, Leisure, Both"]
     G -->|"--yes"| I["Recommended<br/>6 apps"]
-    G -->|"--all-apps"| J["Everything<br/>29 apps"]
-    G -->|"--apps a,b,c"| K["Only the ones you name"]
     H --> L{Extras}
     I --> L
     J --> L
@@ -27,18 +27,37 @@ flowchart LR
     L --> M["Login screen, splash, Tailscale,<br/>video wallpapers, Steam"]
 ```
 
+The installer asks one question: **only the essentials, everything, or choose blocks**. Blocks are chosen whole and you can pick several (a work PC, a leisure PC, or both).
+
+| Block | Apps | Count |
+| --- | --- | --- |
+| **Daily** (`daily`) | Zen Browser, Bitwarden, Bitwarden CLI, Spotify | 4 |
+| **Programming** (`programming`) | Visual Studio Code, LazyVim (Neovim), GitHub CLI, Docker, Virtual machines (QEMU/KVM) | 5 |
+| **Gaming** (`gaming`) | Steam, Heroic Games Launcher | 2 |
+| **Media and creative** (`media`) | VLC, mpv, OBS Studio, GIMP, swayimg, GPU Screen Recorder, UltiMaker Cura | 7 |
+| **Productivity** (`productivity`) | Obsidian, LibreOffice, Zathura (PDF) | 3 |
+| **Social** (`social`) | Vesktop (Discord) | 1 |
+| **Terminal and extras** (`terminal`) | spotify-player (terminal), impala (Wi-Fi terminal UI), bluetui (Bluetooth terminal UI), rbw (Bitwarden CLI), qBittorrent, Printing, Ollama (local AI) | 7 |
+
+| Preset | Blocks |
+| --- | --- |
+| `w` · **Work PC** | daily, programming, productivity, social |
+| `l` · **Leisure PC** | daily, gaming, media, social |
+| `b` · **Both** | every block |
+
 | You run | You get |
 | --- | --- |
+| `./install/install.sh` | Base + the menu above |
 | `./install/install.sh --no-apps` | Only the base (49 packages) and the extras you flag |
 | `./install/install.sh --yes` | Base + the **6 recommended apps** (✅ below), no questions |
-| `./install/install.sh` | Base + a menu where you answer for each app |
-| `./install/install.sh --all-apps` | Base + **all 29 apps** (see the note on alternatives) |
+| `./install/install.sh --blocks programming,gaming` | Base + those blocks (letters `w`, `l`, `b` also work) |
+| `./install/install.sh --all-apps` | Base + **all 29 apps** |
 | `./install/install.sh --apps zen,bitwarden,bw,spotify,vscode,lazyvim` | Base + only those apps |
 
 ```mermaid
 pie showData title Apps by source (29 in total)
-    "🟦 repo" : 19
-    "🟧 AUR" : 10
+    "🟦 repo" : 18
+    "🟧 AUR" : 11
 ```
 
 ## Base system (always)
@@ -67,13 +86,19 @@ pie showData title Apps by source (29 in total)
 
 `ghostty` `dolphin` `kio-extras` `kdegraphics-thumbnailers` `ffmpegthumbs` `archlinux-xdg-menu` `git` `lua` `imagemagick` `inotify-tools` `wf-recorder` `hyprsunset` `pacman-contrib` `btop` `lm_sensors` `thefuck`
 
-Also set up, not packages: the `zere` command, links in `~/.config/hypr` and `~/.config/quickshell/zere`, the terminal banner and the `fuck` alias in fish, the wallpapers, and the system copy in `/usr/share/zere`.
+**Modern command line tools** (wired into fish: `ls` is `eza`, `cat` is `bat`, `cd` is `zoxide`, `Ctrl+R` is `atuin`, `lg` opens `lazygit`, `y` opens `yazi`...)
+
+`paru` `eza` `bat` `zoxide` `fd` `ripgrep` `dust` `duf` `procs` `btop` `tealdeer` `git-delta` `sd` `xh` `yazi` `television` `fzf` `atuin` `lazygit` `lazydocker` `fastfetch`
+
+Also set up, not packages: the `zere` command, links in `~/.config/hypr` and `~/.config/quickshell/zere`, the terminal banner (CPU, GPU, RAM, disk, IP), the `fuck` alias and the CLI aliases in fish, git and lazygit using `delta`, the wallpapers, and the system copy in `/usr/share/zere`.
 
 ## Apps
 
 ✅ = installed with `--yes` (recommended)  ·  ⬜ = only if you choose it  ·  🟦 repo  ·  🟧 AUR  ·  🟪 flatpak
 
-### Apps
+### Daily
+
+Browser, passwords and music.
 
 | | App | Source | Packages | What it is |
 | --- | --- | --- | --- | --- |
@@ -81,58 +106,75 @@ Also set up, not packages: the `zere` command, links in `~/.config/hypr` and `~/
 | ✅ | **Bitwarden** (`bitwarden`) | 🟦 repo | `bitwarden` | Password manager (SUPER+B) |
 | ✅ | **Bitwarden CLI** (`bw`) | 🟦 repo | `bitwarden-cli` | Needed by the bar button for quick access to your passwords (log in once with `bw login`) |
 | ✅ | **Spotify** (`spotify`) | 🟧 AUR | `spotify` | Music (SUPER+S). AUR package; if it fails on a GPG key: paru -S spotify again after importing the key it names |
-| ✅ | **Visual Studio Code** (`vscode`) | 🟧 AUR | `visual-studio-code-bin` | Code editor, the Microsoft build (SUPER+C) |
-| ⬜ | **Steam** (`steam`) | 🟦 repo | `steam` | Games (SUPER+G; pacman asks you to pick drivers) |
 
-### Development
+### Programming
+
+Editors, Git, containers and virtual machines.
 
 | | App | Source | Packages | What it is |
 | --- | --- | --- | --- | --- |
+| ✅ | **Visual Studio Code** (`vscode`) | 🟧 AUR | `visual-studio-code-bin` | Code editor, the Microsoft build (SUPER+C) |
+| ✅ | **LazyVim (Neovim)** (`lazyvim`) | 🟦 repo | `neovim` `ripgrep` `fd` `lazygit` `tree-sitter-cli` `nodejs` `npm` `gcc` | Neovim with the LazyVim setup. The installer puts the official LazyVim starter in ~/.config/nvim only if that folder does not exist yet; the first `nvim` run downloads the plugins |
 | ⬜ | **GitHub CLI** (`github-cli`) | 🟦 repo | `github-cli` | gh command line |
 | ⬜ | **Docker** (`docker`) | 🟦 repo | `docker` `docker-compose` | Containers (you still need to enable the service) |
+| ⬜ | **Virtual machines (QEMU/KVM)** (`virtmanager`) | 🟦 repo | `virt-manager` `qemu-desktop` `libvirt` `dnsmasq` `edk2-ovmf` `swtpm` | virt-manager with QEMU/KVM, UEFI and TPM support (after installing: enable libvirtd and join the libvirt group, the installer prints the commands) |
 
-### Social
+### Gaming
+
+Game launchers.
 
 | | App | Source | Packages | What it is |
 | --- | --- | --- | --- | --- |
-| ⬜ | **Vesktop (Discord)** (`vesktop`) | 🟧 AUR | `vesktop-bin` | Discord client with Wayland support and themes (Zere themes it with the wallpaper colors) |
+| ⬜ | **Steam** (`steam`) | 🟦 repo | `steam` | Games (SUPER+G; pacman asks you to pick drivers) |
+| ⬜ | **Heroic Games Launcher** (`heroic`) | 🟧 AUR | `heroic-games-launcher-bin` | Epic, GOG and Amazon games on Linux |
 
-### Media
+### Media and creative
+
+Players, recording, image editing and 3D printing.
 
 | | App | Source | Packages | What it is |
 | --- | --- | --- | --- | --- |
 | ⬜ | **VLC** (`vlc`) | 🟦 repo | `vlc` | Video player |
+| ⬜ | **mpv** (`mpv`) | 🟦 repo | `mpv` | Minimal video player |
 | ⬜ | **OBS Studio** (`obs`) | 🟦 repo | `obs-studio` | Streaming and recording |
 | ⬜ | **GIMP** (`gimp`) | 🟦 repo | `gimp` | Image editor |
+| ⬜ | **swayimg** (`swayimg`) | 🟦 repo | `swayimg` | Minimal image viewer |
+| ⬜ | **GPU Screen Recorder** (`gpu-screen-recorder`) | 🟧 AUR | `gpu-screen-recorder` | Low-overhead screen recording on NVIDIA/AMD |
+| ⬜ | **UltiMaker Cura** (`cura`) | 🟧 AUR | `cura-bin` | 3D printing slicer (AUR cura-bin; there is no repository package named ultimaker-cura) |
 
 ### Productivity
+
+Notes, office and PDFs.
 
 | | App | Source | Packages | What it is |
 | --- | --- | --- | --- | --- |
 | ⬜ | **Obsidian** (`obsidian`) | 🟦 repo | `obsidian` | Notes |
 | ⬜ | **LibreOffice** (`libreoffice`) | 🟦 repo | `libreoffice-fresh` | Office suite |
+| ⬜ | **Zathura (PDF)** (`zathura`) | 🟦 repo | `zathura` `zathura-pdf-mupdf` | Minimal PDF viewer |
 
-### Utilities
+### Social
+
+Chat.
 
 | | App | Source | Packages | What it is |
 | --- | --- | --- | --- | --- |
-| ⬜ | **qBittorrent** (`qbittorrent`) | 🟦 repo | `qbittorrent` | Torrent client |
-| ⬜ | **Printing** (`printing`) | 🟦 repo | `cups` `system-config-printer` | Printers (Settings > Network > Printers) |
-| ⬜ | **Ollama (local AI)** (`ollama`) | 🟦 repo | `ollama` | Run AI models on this PC (GPU build: `zere ai local`) |
-| ⬜ | **Yazi (terminal file manager)** (`yazi`) | 🟧 AUR | `yazi` | Fast file manager for the terminal (works well inside Ghostty) |
+| ⬜ | **Vesktop (Discord)** (`vesktop`) | 🟧 AUR | `vesktop-bin` | Discord client with Wayland support and themes (Zere themes it with the wallpaper colors) |
+
+### Terminal and extras
+
+Terminal tools, torrents, printing and local AI.
+
+| | App | Source | Packages | What it is |
+| --- | --- | --- | --- | --- |
 | ⬜ | **spotify-player (terminal)** (`spotify-player`) | 🟧 AUR | `spotify-player` | Spotify in the terminal (Premium) |
-| ⬜ | **mpv** (`mpv`) | 🟦 repo | `mpv` | Minimal video player |
-| ⬜ | **Zathura (PDF)** (`zathura`) | 🟦 repo | `zathura` `zathura-pdf-mupdf` | Minimal PDF viewer |
-| ⬜ | **swayimg** (`swayimg`) | 🟦 repo | `swayimg` | Minimal image viewer |
-| ⬜ | **btop** (`btop`) | 🟦 repo | `btop` | Resource monitor for the terminal |
-| ⬜ | **lazygit** (`lazygit`) | 🟦 repo | `lazygit` | Git interface for the terminal |
-| ✅ | **LazyVim (Neovim)** (`lazyvim`) | 🟦 repo | `neovim` `ripgrep` `fd` `lazygit` `tree-sitter-cli` `nodejs` `npm` `gcc` | Neovim with the LazyVim setup. The installer puts the official LazyVim starter in ~/.config/nvim only if that folder does not exist yet; the first `nvim` run downloads the plugins |
 | ⬜ | **impala (Wi-Fi terminal UI)** (`impala`) | 🟧 AUR | `impala` | Manage Wi-Fi from the terminal |
 | ⬜ | **bluetui (Bluetooth terminal UI)** (`bluetui`) | 🟧 AUR | `bluetui` | Manage Bluetooth from the terminal |
 | ⬜ | **rbw (Bitwarden CLI)** (`rbw`) | 🟧 AUR | `rbw` | Bitwarden from the terminal, without the Electron app |
-| ⬜ | **GPU Screen Recorder** (`gpu-screen-recorder`) | 🟧 AUR | `gpu-screen-recorder` | Low-overhead screen recording on NVIDIA/AMD |
+| ⬜ | **qBittorrent** (`qbittorrent`) | 🟦 repo | `qbittorrent` | Torrent client |
+| ⬜ | **Printing** (`printing`) | 🟦 repo | `cups` `system-config-printer` | Printers (Settings > Network > Printers) |
+| ⬜ | **Ollama (local AI)** (`ollama`) | 🟦 repo | `ollama` | Run AI models on this PC (GPU build: `zere ai local`) |
 
-> `--all-apps` installs every row. Rows that overlap: `rbw` and the Bitwarden desktop app + CLI, and `spotify` with `spotify-player`. Use `--apps` to pick one of each.
+> Everything installs every row. Rows that overlap: `rbw` and the Bitwarden desktop app + CLI, and `spotify` with `spotify-player`. Use `--apps` to pick one of each.
 
 ## Extras by option
 
@@ -144,11 +186,11 @@ Also set up, not packages: the `zere` command, links in `~/.config/hypr` and `~/
 | Gemini CLI (if missing) | gemini-cli, or npm `@google/gemini-cli` | `install/install.sh` | `SUPER+A` opens it |
 | `--with-tailscale` | tailscale (+ enables tailscaled) | `install/install.sh` | Bar indicator and dropdown |
 | `--with-video-wallpaper` | mpv, ffmpeg, mpvpaper (AUR) | `install/packages-video.txt` | Video and GIF wallpapers |
-| `--with-steam` | steam | `install/apps.txt` | Pacman asks which drivers to use |
+| `--with-steam` (or the Gaming block) | steam | `install/apps.txt` | Pacman asks which drivers to use |
 | `--profile laptop` | upower, power-profiles-daemon, brightnessctl | `install/packages-laptop.txt` | Battery and power profile |
 
 ## Keys for `--apps`
 
 ```
-zen,bitwarden,bw,spotify,vscode,steam,github-cli,docker,vesktop,vlc,obs,gimp,obsidian,libreoffice,qbittorrent,printing,ollama,yazi,spotify-player,mpv,zathura,swayimg,btop,lazygit,lazyvim,impala,bluetui,rbw,gpu-screen-recorder
+zen,bitwarden,bw,spotify,vscode,lazyvim,github-cli,docker,virtmanager,steam,heroic,vlc,mpv,obs,gimp,swayimg,gpu-screen-recorder,cura,obsidian,libreoffice,zathura,vesktop,spotify-player,impala,bluetui,rbw,qbittorrent,printing,ollama
 ```
