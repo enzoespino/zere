@@ -872,6 +872,17 @@ Singleton {
         nightRun.running = true;
     }
 
+    // --- Lock and screen-off when idle (hypridle through compositor/scripts/zere-idle) --------
+    readonly property string idleScript: Quickshell.env("HOME") + "/.config/hypr/scripts/zere-idle"
+    function idleApplySettings() {
+        idleRun.running = false;
+        idleRun.running = true;
+    }
+    Process {
+        id: idleRun
+        command: [ShellState.idleScript, "apply"]
+    }
+
     Process {
         id: nightStatus
         command: [ShellState.nightScript, "status"]

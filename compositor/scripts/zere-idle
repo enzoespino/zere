@@ -1,0 +1,122 @@
+#!/usr/bin/env bash
+# Zere · idle handling (hypridle): when the screen locks, turns off or suspends.
+# Usage: zere-idle run [desktop|laptop|vm]   start hypridle (done at login)
+#        zere-idle apply                      rebuild the config from Settings and restart hypridle
+#        zere-idle print                      print the config that Settings would produce
+#
+# Settings (~/.config/zere/settings.json, section "idle"):
+#   lock_enabled   lock the screen after inactivity           (default true)
+#   lock_minutes   minutes of inactivity before it locks      (default 5)
+#   off_enabled    turn the screen off ("keep the lock screen on" = false)  (default true)
+#   off_minutes    minutes AFTER locking before the screen turns off (with locking off: minutes of inactivity)  (default 5)
+#   suspend        laptops only: suspend after the screen is off          (default true on laptops)
+#   suspend_minutes  minutes after the screen turned off      (default 5)
+# Until something is changed in Settings, the files compositor/hypridle*.conf are used as they are.
+# The keep-awake button (coffee) uses the Wayland idle inhibitor, which hypridle honors: nothing here
+# happens while it is on.
+STATE="${XDG_STATE_HOME:-$HOME/.local/state}/zere"
+GEN="$STATE/hypridle.conf"
+HYPR="${HOME}/.config/hypr"
+
+profile() {
+  if [[ -n ${1:-} ]]; then echo "$1"; return; fi
+  if [[ -f /etc/zere/profile ]]; then head -n1 /etc/zere/profile | tr -d '[:space:]'; else echo desktop; fi
+}
+
+generate() { # profile -> config text on stdout
+  python3 - "$(profile "${1:-}")" <<'PY'
+import json, os, sys
+
+profile = sys.argv[1]
+try:
+    d = json.load(open(os.path.expanduser("~/.config/zere/settings.json"))).get("idle", {})
+    if not isinstance(d, dict):
+        d = {}
+except Exception:
+    d = {}
+
+
+def minutes(key, default):
+    try:
+        v = int(float(d.get(key, default)))
+    except (TypeError, ValueError):
+        v = default
+    return max(1, min(240, v))
+
+
+def flag(key, default):
+    v = d.get(key, default)
+    return v if isinstance(v, bool) else default
+
+
+lock = flag("lock_enabled", True)
+off = flag("off_enabled", True)
+suspend = flag("suspend", profile == "laptop") and profile == "laptop"
+lock_s = minutes("lock_minutes", 5) * 60
+off_s = (lock_s if lock else 0) + minutes("off_minutes", 5) * 60
+sus_s = off_s + minutes("suspend_minutes", 5) * 60
+
+out = [
+    "# Zere · idle handling, generated from Settings (zere-idle). Do not edit: change it in Settings > Power and lock.",
+    "",
+    "general {",
+    "    # Through zere-ipc: it restarts the shell if it died, so the lock never silently fails.",
+    "    lock_cmd = $HOME/.config/hypr/scripts/zere-ipc session lock",
+    "    before_sleep_cmd = loginctl lock-session",
+    "    after_sleep_cmd = hyprctl dispatch dpms on",
+    "}",
+    "",
+]
+if lock:
+    warn = max(10, lock_s - 30)
+    out += [
+        "# 30 s before the lock: warning and a dimmed screen",
+        "listener {",
+        f"    timeout = {warn}",
+        '    on-timeout = notify-send -a Zere -i system-lock-screen "Locking soon" "The screen locks in 30 seconds" ; brightnessctl -s -n 1 set 20% 2>/dev/null || true',
+        "    on-resume = brightnessctl -r 2>/dev/null || true",
+        "}",
+        "",
+        "# Lock",
+        "listener {",
+        f"    timeout = {lock_s}",
+        "    on-timeout = loginctl lock-session",
+        "}",
+        "",
+    ]
+if off:
+    out += [
+        "# Screen off",
+        "listener {",
+        f"    timeout = {off_s}",
+        "    on-timeout = hyprctl dispatch dpms off",
+        "    on-resume = hyprctl dispatch dpms on",
+        "}",
+        "",
+    ]
+if suspend:
+    out += ["# Suspend (laptops)", "listener {", f"    timeout = {sus_s}", "    on-timeout = systemctl suspend", "}", ""]
+print("\n".join(out))
+PY
+}
+
+start() { # config file
+  if command -v uwsm >/dev/null 2>&1; then exec uwsm app -- hypridle -c "$1"; else exec hypridle -c "$1"; fi
+}
+
+case "${1:-}" in
+  run)
+    p="$(profile "${2:-}")"
+    if [[ -f $GEN ]]; then start "$GEN"; fi
+    if [[ $p == laptop ]]; then start "$HYPR/hypridle-laptop.conf"; else start "$HYPR/hypridle.conf"; fi
+    ;;
+  apply)
+    mkdir -p "$STATE"
+    generate "${2:-}" >"$GEN.tmp" && mv -f "$GEN.tmp" "$GEN" || exit 1
+    pkill -x hypridle 2>/dev/null
+    sleep 0.3
+    setsid -f "$0" run "${2:-}" >/dev/null 2>&1 </dev/null
+    ;;
+  print) generate "${2:-}" ;;
+  *) sed -n 2,5p "$0"; exit 2 ;;
+esac

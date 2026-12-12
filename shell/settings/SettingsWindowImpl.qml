@@ -42,7 +42,7 @@ FloatingWindow {
         },
         {
             title: "Input and display",
-            ids: ["input", "monitors", "nightlight"]
+            ids: ["input", "monitors", "nightlight", "power"]
         },
         {
             title: "Services",
@@ -68,6 +68,7 @@ FloatingWindow {
             input: Theme.icons.keyboard,
             monitors: Theme.icons.monitor,
             nightlight: Theme.icons.sleep,
+            power: Theme.icons.lock,
             dnd: Theme.icons.bellOff,
             activity: Theme.icons.chart,
             shortcuts: Theme.icons.command,
@@ -133,6 +134,10 @@ FloatingWindow {
         {
             id: "nightlight",
             label: "Night light"
+        },
+        {
+            id: "power",
+            label: "Power and lock"
         },
         {
             id: "dnd",
@@ -246,6 +251,15 @@ FloatingWindow {
         saveTimer.restart();
         if (path.indexOf("nightlight.") === 0)
             nightTimer.restart();
+        if (path.indexOf("idle.") === 0)
+            idleTimer.restart();
+    }
+
+    // Lock / screen-off settings take effect right away (after they are saved): hypridle is restarted.
+    Timer {
+        id: idleTimer
+        interval: 1300
+        onTriggered: ShellState.idleApplySettings()
     }
 
     // Night light settings take effect right away (after they are saved).
@@ -705,6 +719,8 @@ FloatingWindow {
                         return pageMonitors;
                     case "nightlight":
                         return pageNightLight;
+                    case "power":
+                        return pagePower;
                     case "dnd":
                         return pageDnd;
                     case "shortcuts":
@@ -1370,6 +1386,107 @@ FloatingWindow {
                         onCommitted: value => root.setMonitor(mon.modelData.name, "position", value.trim())
                     }
                 }
+            }
+        }
+    }
+
+    Component {
+        id: pagePower
+
+        Column {
+            width: parent ? parent.width : 0
+            spacing: Theme.spaceSm
+
+            SettingsTitle {
+                text: "Power and lock"
+            }
+
+            Text {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                text: "What happens when you stop using the computer. The keep-awake button (the coffee cup in the bar) turns all of this off while it is on. Changes apply immediately."
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSmall
+                color: Theme.fgVariant
+            }
+
+            SettingsToggle {
+                label: "Lock when idle"
+                checked: root.get("idle.lock_enabled", true)
+                onToggled: v => root.set("idle.lock_enabled", v)
+            }
+
+            SettingsSlider {
+                width: parent.width
+                visible: root.get("idle.lock_enabled", true)
+                label: "Lock after (minutes)"
+                from: 1
+                to: 60
+                value: root.get("idle.lock_minutes", 5)
+                onChanged: v => root.set("idle.lock_minutes", v)
+            }
+
+            Row {
+                spacing: Theme.spaceMd
+                height: 44
+
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: 170
+                    text: root.get("idle.lock_enabled", true) ? "Once locked" : "When idle"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontNormal
+                    color: Theme.fg
+                }
+
+                Chip {
+                    label: "Turn screen off"
+                    active: root.get("idle.off_enabled", true)
+                    onClicked: root.set("idle.off_enabled", true)
+                }
+
+                Chip {
+                    label: root.get("idle.lock_enabled", true) ? "Keep lock screen on" : "Keep screen on"
+                    active: !root.get("idle.off_enabled", true)
+                    onClicked: root.set("idle.off_enabled", false)
+                }
+            }
+
+            SettingsSlider {
+                width: parent.width
+                visible: root.get("idle.off_enabled", true)
+                label: root.get("idle.lock_enabled", true) ? "Screen off after locking (minutes)" : "Screen off after (minutes)"
+                from: 1
+                to: 60
+                value: root.get("idle.off_minutes", 5)
+                onChanged: v => root.set("idle.off_minutes", v)
+            }
+
+            SettingsToggle {
+                visible: ShellState.isLaptop
+                label: "Suspend (laptop)"
+                checked: root.get("idle.suspend", true)
+                onToggled: v => root.set("idle.suspend", v)
+            }
+
+            SettingsSlider {
+                width: parent.width
+                visible: ShellState.isLaptop && root.get("idle.suspend", true)
+                label: "Suspend after screen off (minutes)"
+                from: 1
+                to: 60
+                value: root.get("idle.suspend_minutes", 5)
+                onChanged: v => root.set("idle.suspend_minutes", v)
+            }
+
+            Text {
+                width: parent.width
+                wrapMode: Text.WordWrap
+                text: root.get("idle.lock_enabled", true) ? "Total time before the screen turns off: " + (root.get("idle.lock_minutes", 5) + root.get("idle.off_minutes", 5)) + " minutes of inactivity." : ""
+                visible: root.get("idle.lock_enabled", true) && root.get("idle.off_enabled", true)
+                font.family: Theme.fontFamily
+                font.pixelSize: Theme.fontSmall
+                color: Theme.fgVariant
             }
         }
     }

@@ -17,12 +17,9 @@ function M.setup(cfg)
     -- Polkit agent (administrator password prompts)
     hl.exec_cmd("systemctl --user start hyprpolkitagent.service")
 
-    -- Automatic lock and screen-off (compositor/hypridle.conf; laptops also suspend)
-    if cfg.profile == "laptop" then
-      hl.exec_cmd("uwsm app -- hypridle -c ~/.config/hypr/hypridle-laptop.conf")
-    else
-      hl.exec_cmd("uwsm app -- hypridle")
-    end
+    -- Automatic lock and screen-off. zere-idle starts hypridle with what Settings > Power and lock
+    -- produced, or with compositor/hypridle.conf (hypridle-laptop.conf, which also suspends) until then.
+    hl.exec_cmd((os.getenv("HOME") or "") .. "/.config/hypr/scripts/zere-idle run " .. tostring(cfg.profile or "desktop"))
 
     -- Desktops always run at full performance (no power-saving profiles to choose).
     if cfg.profile == "desktop" then

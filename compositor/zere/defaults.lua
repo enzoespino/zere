@@ -56,6 +56,8 @@ return {
   -- compositor/scripts/zere-nightlight checks every minute).
   -- Do not disturb schedule (the shell turns DND on at `start` and off at `stop`).
   dnd_schedule = { enabled = false, start = "22:00", stop = "07:00" },
+  -- Idle (read by compositor/scripts/zere-idle from settings.json, not by Lua): lock_enabled, lock_minutes,
+  -- off_enabled ("keep the lock screen on" = false), off_minutes after locking, suspend (laptops), suspend_minutes.
   nightlight = { enabled = false, temperature = 4500, auto = false, start = "20:00", stop = "07:00" },
 
   -- Window limit: max tiled windows per workspace; a new window opened on a
