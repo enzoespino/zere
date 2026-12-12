@@ -36,7 +36,7 @@ Notifications, calendar, volume and network are dropdowns opened by clicking the
 |---|---|
 | `SUPER+N` | Notification center |
 | `SUPER+V` | Clipboard history |
-| `SUPER+SHIFT+W` | Wallpaper picker (arrows or scroll, Enter applies, R random, Home/End, Esc) |
+| `SUPER+SHIFT+W` | Wallpaper picker (arrows or scroll, Enter applies it to every monitor, `1` `2` `3`... aim at one monitor and the same key again goes back to all, R random, Home/End, Esc) |
 | `SUPER+,` | Settings app |
 
 ## Session

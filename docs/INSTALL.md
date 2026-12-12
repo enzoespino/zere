@@ -8,7 +8,7 @@ Pick how much you want; the base is always the same. Everything below comes from
 
 ```mermaid
 flowchart LR
-    A(["./install/install.sh"]) --> B["Base system<br/>49 packages, always"]
+    A(["./install/install.sh"]) --> B["Base system<br/>50 packages, always"]
     B --> C{Profile}
     C -->|desktop| D[Desktop]
     C -->|laptop| E["Laptop<br/>+ battery and power profile"]
@@ -48,7 +48,7 @@ The installer asks one question: **only the essentials, everything, or choose bl
 | You run | You get |
 | --- | --- |
 | `./install/install.sh` | Base + the menu above |
-| `./install/install.sh --no-apps` | Only the base (49 packages) and the extras you flag |
+| `./install/install.sh --no-apps` | Only the base (50 packages) and the extras you flag |
 | `./install/install.sh --yes` | Base + the **6 recommended apps** (✅ below), no questions |
 | `./install/install.sh --blocks programming,gaming` | Base + those blocks (letters `w`, `l`, `b` also work) |
 | `./install/install.sh --all-apps` | Base + **all 29 apps** |
@@ -80,7 +80,7 @@ pie showData title Apps by source (29 in total)
 
 **Appearance**
 
-`ttf-jetbrains-mono-nerd` `papirus-icon-theme` `adw-gtk-theme`
+`ttf-jetbrains-mono-nerd` `inter-font` `papirus-icon-theme` `adw-gtk-theme`
 
 **Tools**
 

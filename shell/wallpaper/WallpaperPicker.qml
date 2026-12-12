@@ -2,6 +2,8 @@
 // an arc (the middle one is the biggest), over the blurred, dimmed desktop.
 // Left/Right, mouse wheel or a click move through them; Enter or a click on the middle card
 // applies it; Home/End jump, R picks a random one to look at; the current wallpaper is marked.
+// A pick applies to every monitor. Keys 1, 2, 3... aim the next pick at one monitor; the same key again
+// goes back to all of them. Each card has a thin border and a name in that picture's own accent color.
 // Reads the wallpaper folder (default ~/Pictures/Wallpapers): images, GIFs and videos.
 // Cards use small cached thumbnails (bin/zere-thumbs, made at start and on every open), so
 // opening is instant. The wallpaper changes only when you pick one.
@@ -23,8 +25,44 @@ Scope {
     // the closing animation.
     property bool open: false
     property bool shown: false
-    // Screen the next pick applies to ("" = all screens).
+    // Screen the next pick applies to ("" = all screens). Keys 1..9 set it, the same key clears it.
     property string target: ""
+
+    // Accent color of each picture (md5 of its path -> "#rrggbb"), written by bin/zere-thumbs.
+    property var accents: ({})
+    function accentFor(path) {
+        return accents[Qt.md5(path)] || Theme.primary;
+    }
+    function parseAccents(text) {
+        const m = {};
+        for (const line of text.split("\n")) {
+            const f = line.split("\t");
+            if (f.length === 2 && /^#[0-9a-fA-F]{6}$/.test(f[1]))
+                m[f[0]] = f[1];
+        }
+        accents = m;
+    }
+    FileView {
+        id: accentFile
+        path: ShellState.thumbDir + "/accents.tsv"
+        printErrors: false
+        onLoaded: root.parseAccents(text())
+    }
+    // "Aim the next pick at monitor n" (n starts at 1); the same monitor again means all of them.
+    function aimAt(n) {
+        const sc = Quickshell.screens;
+        if (n < 1 || n > sc.length)
+            return;
+        const name = sc[n - 1].name;
+        target = target === name ? "" : name;
+    }
+    function targetNumber() {
+        const sc = Quickshell.screens;
+        for (let i = 0; i < sc.length; i++)
+            if (sc[i].name === target)
+                return i + 1;
+        return 0;
+    }
 
     onOpenChanged: {
         if (open) {
@@ -75,8 +113,17 @@ Scope {
         running: true
         onExited: {
             root.thumbsReady = false;
+            accentFile.reload();
             Qt.callLater(() => root.thumbsReady = true);
         }
+    }
+
+    // "crimson-blade.jpg" -> "Crimson blade".
+    function prettyName(path) {
+        if (path === "")
+            return "";
+        const base = path.substring(path.lastIndexOf("/") + 1).replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ").trim();
+        return base.charAt(0).toUpperCase() + base.slice(1);
     }
 
     // Put the carousel on the wallpaper that is applied now (for the chosen screen).
@@ -166,39 +213,24 @@ Scope {
                 }
             }
 
-            // Top row: which screen the next pick applies to (several monitors), and the folder button.
-            Row {
+            // Only when one monitor is aimed at: a small tag with its number and name.
+            Rectangle {
+                visible: root.target !== ""
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: parent.height * 0.07
-                spacing: Theme.spaceSm
-
-                Chip {
-                    visible: Quickshell.screens.length > 1
-                    label: "All screens"
-                    active: root.target === ""
-                    implicitHeight: 32
-                    onClicked: root.target = ""
-                }
-
-                Repeater {
-                    model: Quickshell.screens
-
-                    Chip {
-                        required property var modelData
-                        label: modelData.name
-                        active: root.target === modelData.name
-                        implicitHeight: 32
-                        onClicked: root.target = modelData.name
-                    }
-                }
-
-                Chip {
-                    label: "Open folder"
-                    implicitHeight: 32
-                    onClicked: {
-                        Quickshell.execDetached(["xdg-open", ShellState.wallpaperDir]);
-                        root.open = false;
-                    }
+                y: parent.height * 0.08
+                width: tagText.implicitWidth + Theme.spaceLg * 2
+                height: 30
+                radius: height / 2
+                color: Qt.alpha("#000000", 0.4)
+                border.width: 1
+                border.color: Qt.alpha(root.accentFor(win.currentPath), 0.8)
+                Text {
+                    id: tagText
+                    anchors.centerIn: parent
+                    text: root.targetNumber() + "  ·  " + root.target
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontSmall
+                    color: root.accentFor(win.currentPath)
                 }
             }
 
@@ -239,6 +271,9 @@ Scope {
                     } else if (event.key === Qt.Key_End) {
                         currentIndex = Math.max(0, folder.count - 1);
                         event.accepted = true;
+                    } else if (event.key >= Qt.Key_1 && event.key <= Qt.Key_9 && event.modifiers === Qt.NoModifier) {
+                        root.aimAt(event.key - Qt.Key_0);
+                        event.accepted = true;
                     } else if (event.key === Qt.Key_R && folder.count > 1) {
                         // Look at a random one (Enter applies it).
                         let n = currentIndex;
@@ -278,6 +313,7 @@ Scope {
                     required property string fileName
                     readonly property bool video: ShellState.isVideo(filePath)
                     readonly property bool current: PathView.isCurrentItem
+                    readonly property color accent: root.accentFor(filePath)
                     readonly property bool applied: (root.target === "" ? ShellState.wallpaper : ShellState.wallpaperFor(root.target)) === filePath
 
                     // 16:9 cards, like the screens they are for.
@@ -292,8 +328,9 @@ Scope {
                         radius: Theme.radiusLarge
                         color: Theme.surfaceVariant
                         clip: true
-                        border.width: card.current ? 3 : 1
-                        border.color: card.applied ? Theme.primary : Qt.alpha("#ffffff", card.current ? 0.85 : 0.3)
+                        // A thin frame in the picture's own accent color.
+                        border.width: card.current ? 2 : 1
+                        border.color: Qt.alpha(card.accent, card.current ? 1.0 : 0.55)
 
                         Image {
                             anchors.fill: parent
@@ -318,42 +355,30 @@ Scope {
                             color: Theme.fgVariant
                         }
 
-                        // Applied now.
+                        // Applied now: a small dot in the accent color.
                         Rectangle {
                             visible: card.applied
                             anchors.top: parent.top
                             anchors.right: parent.right
-                            anchors.margins: Theme.spaceSm
-                            width: 26
-                            height: 26
-                            radius: 13
-                            color: Theme.primary
-                            Text {
-                                anchors.centerIn: parent
-                                text: String.fromCodePoint(0xF012C)
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 15
-                                color: Theme.primaryText
-                            }
+                            anchors.margins: Theme.spaceSm + 2
+                            width: 10
+                            height: 10
+                            radius: 5
+                            color: card.accent
                         }
 
-                        // Video / GIF marker.
-                        Rectangle {
+                        // Video / GIF marker: just the glyph.
+                        Text {
                             visible: card.video
                             anchors.top: parent.top
                             anchors.left: parent.left
                             anchors.margins: Theme.spaceSm
-                            width: 26
-                            height: 26
-                            radius: 13
-                            color: Qt.alpha("#000000", 0.55)
-                            Text {
-                                anchors.centerIn: parent
-                                text: String.fromCodePoint(0xF040A)
-                                font.family: Theme.fontFamily
-                                font.pixelSize: 15
-                                color: "#ffffff"
-                            }
+                            text: String.fromCodePoint(0xF040A)
+                            font.family: Theme.fontFamily
+                            font.pixelSize: 16
+                            color: "#ffffff"
+                            style: Text.Outline
+                            styleColor: Qt.alpha("#000000", 0.6)
                         }
                     }
 
@@ -382,41 +407,23 @@ Scope {
                 }
             }
 
-            // Name and position of the card in the middle, and the keys.
-            Column {
+            // Just the name of the card in the middle, in that picture's accent color.
+            Text {
+                id: nameText
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.top: carousel.bottom
-                anchors.topMargin: Theme.spaceSm
-                spacing: Theme.spaceXs
+                anchors.topMargin: Theme.spaceMd
                 visible: folder.count > 0
-
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: win.currentPath !== "" ? folder.get(carousel.currentIndex, "fileName").replace(/\.[^.]+$/, "") : ""
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontLarge
-                    font.bold: true
-                    color: "#ffffff"
-                    style: Text.Outline
-                    styleColor: Qt.alpha("#000000", 0.5)
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: (carousel.currentIndex + 1) + " / " + folder.count
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontNormal
-                    color: Qt.alpha("#ffffff", 0.85)
-                    style: Text.Outline
-                    styleColor: Qt.alpha("#000000", 0.5)
-                }
-                Text {
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    text: "← → or scroll · Enter or click applies · R random · Esc closes"
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontSmall
-                    color: Qt.alpha("#ffffff", 0.7)
-                    style: Text.Outline
-                    styleColor: Qt.alpha("#000000", 0.5)
+                text: root.prettyName(win.currentPath)
+                font.family: "Inter"
+                font.pixelSize: 30
+                font.weight: Font.Medium
+                font.letterSpacing: 1.5
+                color: root.accentFor(win.currentPath)
+                style: Text.Outline
+                styleColor: Qt.alpha("#000000", 0.35)
+                Behavior on color {
+                    ColorAnimation { duration: Theme.animMedium }
                 }
             }
 

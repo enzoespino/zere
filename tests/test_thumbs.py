@@ -13,11 +13,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOL = os.path.join(ROOT, "bin", "zere-thumbs")
 
 
-def tiny_png(path, w=64, h=36):
+def tiny_png(path, w=64, h=36, rgb=(0x80, 0x40, 0xC0)):
     def chunk(tag, data):
         body = tag + data
         return struct.pack(">I", len(data)) + body + struct.pack(">I", zlib.crc32(body) & 0xFFFFFFFF)
-    raw = b"".join(b"\x00" + b"\x80\x40\xc0" * w for _ in range(h))
+    raw = b"".join(b"\x00" + bytes(rgb) * w for _ in range(h))
     with open(path, "wb") as f:
         f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 2, 0, 0, 0))
                 + chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
@@ -56,6 +56,25 @@ class Thumbs(unittest.TestCase):
         os.remove(pic)
         self.run_tool()
         self.assertFalse(os.path.exists(t), "the thumbnail of a deleted picture is removed")
+
+    def accents(self):
+        with open(os.path.join(self.cache, "zere", "thumbs", "accents.tsv")) as f:
+            return dict(line.rstrip("\n").split("\t") for line in f if line.strip())
+
+    def test_accent_colors(self):
+        tiny_png(os.path.join(self.dir, "red.png"), rgb=(0xC0, 0x20, 0x20))
+        tiny_png(os.path.join(self.dir, "gray.png"), rgb=(0x60, 0x60, 0x60))
+        self.run_tool()
+        acc = self.accents()
+        def h(n):
+            return hashlib.md5(os.path.join(self.dir, n).encode()).hexdigest()
+        red, gray = acc[h("red.png")], acc[h("gray.png")]
+        r, g, b = (int(red[i:i + 2], 16) for i in (1, 3, 5))
+        self.assertTrue(r > 200 and g < 150 and b < 150, "a red picture gets a bright red accent: " + red)
+        self.assertEqual(gray, "#e6e6ea", "a gray picture gets the soft neutral")
+        os.remove(os.path.join(self.dir, "red.png"))
+        self.run_tool()
+        self.assertNotIn(h("red.png"), self.accents(), "the accent of a deleted picture is dropped")
 
 
 if __name__ == "__main__":
