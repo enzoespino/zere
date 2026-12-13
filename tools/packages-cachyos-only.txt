@@ -1,0 +1,2 @@
+# Packages that exist in the CachyOS repositories but not in Arch's (the CI package check runs in an Arch container).
+# One per line. Keep it short: a name here is not checked at all.

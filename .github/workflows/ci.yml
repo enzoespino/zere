@@ -1,14 +1,153 @@
-name: check
-on: [push, pull_request]
+name: ci
+
+# Everything that can be checked without a Hyprland session: syntax and lint of every language in the repo,
+# the unit tests, the Lua config loaded against a fake Hyprland, the installer's package names against the real
+# repositories and the AUR, and the consistency of the release files.
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    # Weekly: package names and AUR can change without a commit of ours.
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   check:
+    name: Lint and tests (tools/check.sh)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - name: Tools
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y shellcheck lua5.4 luacheck qt6-declarative-dev-tools
+          sudo apt-get install -y shellcheck lua5.4 luacheck qt6-declarative-dev-tools fish imagemagick
           pip install ruff
-      - name: Checks
+      - name: Run tools/check.sh
         run: tools/check.sh
+
+  shell:
+    name: shellcheck and fish syntax
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck fish
+      - name: shellcheck (warnings too, as a report)
+        run: |
+          files=$(git ls-files | xargs grep -lE '^#!.*(ba)?sh' 2>/dev/null || true)
+          echo "$files"
+          # shellcheck disable=SC2086
+          shellcheck -x -S warning $files || echo "::warning::shellcheck warnings (errors are enforced by the check job)"
+      - name: fish files parse
+        run: |
+          for f in $(git ls-files '*.fish'); do fish --no-execute "$f"; done
+          echo "fish ok"
+
+  lua:
+    name: Lua config
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y lua5.4 luacheck
+      - name: Syntax of every Lua file
+        run: |
+          for f in $(git ls-files '*.lua'); do luac5.4 -p "$f" || exit 1; done
+      - name: luacheck
+        run: luacheck compositor --no-color --globals hl --no-max-line-length
+      - name: Load the whole config against a fake Hyprland
+        run: python3 -m unittest tests.test_lua_config -v
+
+  qml:
+    name: QML
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y qt6-declarative-dev-tools
+      - name: "tools/qml_lint.py (the mistakes that broke the shell before)"
+        run: python3 -I tools/qml_lint.py
+      - name: "qmllint (report only, Quickshell's own types are not installed here)"
+        continue-on-error: true
+        run: |
+          QL=$(command -v qmllint6 || command -v qmllint || ls /usr/lib/qt6/bin/qmllint)
+          # Only real syntax errors matter here; unresolved Quickshell imports are expected.
+          out=$("$QL" $(git ls-files 'shell/*.qml' 'greeter/*.qml') 2>&1 || true)
+          echo "$out" | grep -viE 'Quickshell|Failed to import|not found|unresolved' | tail -60
+          if echo "$out" | grep -E 'Error:.*(Expected|Unexpected|syntax)'; then exit 1; fi
+
+  python:
+    name: Python (ruff and unit tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y imagemagick lua5.4
+          pip install ruff
+      - name: ruff
+        run: ruff check bin/zere-theme bin/zere-stats tools tests
+      - name: Unit tests (warnings are errors)
+        run: python3 -W error -m unittest discover -s tests -v
+
+  packages:
+    name: Package names exist (Arch repos and AUR)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: archlinux:latest
+    steps:
+      - name: Install git and python
+        run: pacman -Syu --noconfirm git python
+      - uses: actions/checkout@v4
+      - name: tools/check_packages.py
+        run: python tools/check_packages.py
+
+  release:
+    name: Release files agree
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: VERSION matches the top of the CHANGELOG
+        run: |
+          v=$(tr -d '[:space:]' < VERSION)
+          top=$(grep -m1 -E '^## ' CHANGELOG.md)
+          echo "VERSION=$v   CHANGELOG: $top"
+          case "$top" in *"$v"*) ;; *) echo "::error::VERSION $v is not the newest CHANGELOG section"; exit 1 ;; esac
+      - name: The tag, if this is one, matches VERSION
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          v=$(tr -d '[:space:]' < VERSION)
+          [ "v$v" = "${GITHUB_REF_NAME}" ] || { echo "::error::tag ${GITHUB_REF_NAME} but VERSION is $v"; exit 1; }
+      - name: No secrets or personal paths
+        run: |
+          if git grep -nIE '(ghp_[A-Za-z0-9]{20,}|BEGIN (RSA|OPENSSH|EC) PRIVATE KEY|BW_CLIENTSECRET=[A-Za-z0-9]|/home/[a-z]+/)' -- . ':!CHANGELOG.md' ':!docs' ':!tests'; then
+            echo "::error::secret or personal path in the repository"; exit 1
+          fi
