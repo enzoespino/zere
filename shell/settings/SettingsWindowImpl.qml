@@ -12,6 +12,7 @@ import Quickshell.Io
 import "../common"
 import "../theme"
 import "../services"
+import "monitorSnap.js" as Snap
 
 FloatingWindow {
     id: root
@@ -367,6 +368,14 @@ FloatingWindow {
     Process {
         id: reloader
         command: ["hyprctl", "reload"]
+        onExited: monRefreshTimer.restart()
+    }
+
+    // Hyprland needs a moment after a reload before hyprctl reports the new layout.
+    Timer {
+        id: monRefreshTimer
+        interval: 900
+        onTriggered: root.refreshMonitors()
     }
 
     Timer {
@@ -409,29 +418,97 @@ FloatingWindow {
     property var monitors: []
     property string selMon: ""
 
-    // Place `name` next to `other`: side = right | left | above | below.
-    function placeMonitor(name, other, side) {
-        let a = null, b = null;
-        for (let i = 0; i < monitors.length; i++) {
-            if (monitors[i].name === name)
-                a = monitors[i];
-            if (monitors[i].name === other)
-                b = monitors[i];
+    function refreshMonitors() {
+        monProc.running = false;
+        monProc.running = true;
+    }
+
+    function primaryName() {
+        const p = get("primary_monitor", "");
+        return p !== "" ? p : (monitors.length > 0 ? monitors[0].name : "");
+    }
+
+    // A screen was dropped at x,y (already glued to a neighbour by the map). Pin every screen's position,
+    // so "auto" cannot move the others, with the top-left corner of the whole layout at 0,0.
+    function moveMonitor(name, x, y) {
+        const rects = monitors.map(m => ({
+                    name: m.name,
+                    x: m.name === name ? x : m.x,
+                    y: m.name === name ? y : m.y,
+                    w: m.lw,
+                    h: m.lh
+                }));
+        const out = Snap.normalize(rects);
+        for (let i = 0; i < out.length; i++)
+            setMonitor(out[i].name, "position", out[i].x + "x" + out[i].y);
+        // Show it right away: Hyprland reports the new layout only after the reload.
+        monitors = monitors.map(m => {
+            for (let i = 0; i < out.length; i++) {
+                if (out[i].name === m.name)
+                    return Object.assign({}, m, {
+                        x: out[i].x,
+                        y: out[i].y,
+                        pos: out[i].x + "x" + out[i].y
+                    });
+            }
+            return m;
+        });
+    }
+
+    // Forget every saved position: Hyprland arranges the screens left to right by itself.
+    function autoArrange() {
+        const list = [];
+        const old = Array.isArray(cfg.monitors) ? cfg.monitors : [];
+        for (let i = 0; i < old.length; i++) {
+            const e = Object.assign({}, old[i]);
+            delete e.position;
+            if (Object.keys(e).length > 1)
+                list.push(e);
         }
-        if (!a || !b)
-            return;
-        let x = b.x, y = b.y;
-        if (side === "right")
-            x = b.x + b.lw;
-        else if (side === "left")
-            x = b.x - a.lw;
-        else if (side === "above")
-            y = b.y - a.lh;
-        else
-            y = b.y + b.lh;
-        setMonitor(name, "position", x + "x" + y);
-        // Pin the other monitor too, so "auto" placement cannot move it.
-        setMonitor(other, "position", b.x + "x" + b.y);
+        cfg.monitors = list;
+        rev++;
+        saveTimer.restart();
+    }
+
+    // Resolution, refresh rate and scale can leave a screen unreadable, so, as in Windows, the old settings come
+    // back by themselves unless you confirm within a few seconds.
+    property string monBackup: ""
+    property int revertLeft: 0
+
+    function changeMonitor(name, key, value) {
+        if (monBackup === "")
+            monBackup = JSON.stringify(Array.isArray(cfg.monitors) ? cfg.monitors : []);
+        revertLeft = 12;
+        revertTimer.restart();
+        setMonitor(name, key, value);
+    }
+
+    function keepMonitors() {
+        revertTimer.stop();
+        monBackup = "";
+        revertLeft = 0;
+    }
+
+    function revertMonitors() {
+        revertTimer.stop();
+        if (monBackup !== "") {
+            cfg.monitors = JSON.parse(monBackup);
+            rev++;
+            saveTimer.restart();
+        }
+        monBackup = "";
+        revertLeft = 0;
+    }
+
+    Timer {
+        id: revertTimer
+        interval: 1000
+        repeat: true
+        onTriggered: {
+            root.revertLeft--;
+            if (root.revertLeft <= 0)
+                root.revertMonitors();
+        }
     }
 
     Process {
@@ -441,31 +518,33 @@ FloatingWindow {
             onStreamFinished: {
                 try {
                     const arr = JSON.parse(text);
-                    root.monitors = arr.map(m => ({
-                                name: m.name,
-                                mode: m.width + "x" + m.height + "@" + Math.round(m.refreshRate),
-                                pos: m.x + "x" + m.y,
-                                scale: String(m.scale),
-                                x: m.x,
-                                y: m.y,
-                                lw: Math.round(m.width / m.scale),
-                                lh: Math.round(m.height / m.scale),
-                                desc: (m.make || "") + " " + (m.model || ""),
-                                modes: (function (list) {
-                                    const seen = {}, out = [];
-                                    for (let i = 0; i < (list || []).length; i++) {
-                                        const mm = /^(\d+x\d+)@([\d.]+)/.exec(list[i]);
-                                        if (!mm)
-                                            continue;
-                                        const k = mm[1] + "@" + Math.round(parseFloat(mm[2]));
-                                        if (!seen[k]) {
-                                            seen[k] = 1;
-                                            out.push(k);
-                                        }
-                                    }
-                                    return out;
-                                })(m.availableModes)
-                            }));
+                    root.monitors = arr.map(m => {
+                        const size = Snap.logicalSize(m.width, m.height, m.scale, m.transform || 0);
+                        const seen = {}, modes = [];
+                        const list = m.availableModes || [];
+                        for (let i = 0; i < list.length; i++) {
+                            const mm = /^(\d+x\d+)@([\d.]+)/.exec(list[i]);
+                            if (!mm)
+                                continue;
+                            const k = mm[1] + "@" + Math.round(parseFloat(mm[2]));
+                            if (!seen[k]) {
+                                seen[k] = 1;
+                                modes.push(k);
+                            }
+                        }
+                        return {
+                            name: m.name,
+                            mode: m.width + "x" + m.height + "@" + Math.round(m.refreshRate),
+                            pos: m.x + "x" + m.y,
+                            scale: String(m.scale),
+                            x: m.x,
+                            y: m.y,
+                            lw: size.w,
+                            lh: size.h,
+                            desc: (m.make || "") + " " + (m.model || ""),
+                            modes: modes
+                        };
+                    });
                     if (root.selMon === "" && root.monitors.length > 0)
                         root.selMon = root.monitors[0].name;
                 } catch (e) {
@@ -1162,104 +1241,60 @@ FloatingWindow {
             }
 
             Text {
+                visible: root.monitors.length === 0
                 width: parent.width
                 wrapMode: Text.WordWrap
-                text: root.monitors.length === 0 ? "No monitors reported by Hyprland." : "Mode as WIDTHxHEIGHT@RATE, position as XxY, scale as a number. Empty = automatic."
+                text: "No monitors reported by Hyprland."
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSmall
                 color: Theme.fgVariant
             }
 
-            // Primary monitor: where the bar is shown (applied at next login).
-            Text {
-                visible: root.monitors.length > 0
-                text: "Primary monitor"
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontNormal
-                font.bold: true
-                color: Theme.fg
-            }
-
-            Row {
-                visible: root.monitors.length > 0
-                spacing: Theme.spaceSm
-
-                Repeater {
-                    model: root.monitors
-
-                    delegate: Chip {
-                        required property var modelData
-
-                        label: modelData.name
-                        active: root.get("primary_monitor", "") === modelData.name || (root.get("primary_monitor", "") === "" && modelData === root.monitors[0])
-                        onClicked: root.set("primary_monitor", modelData.name)
-                    }
-                }
-            }
-
-            Text {
+            // The layout map: drag a screen to place it, click one to edit it.
+            MonitorLayout {
                 visible: root.monitors.length > 0
                 width: parent.width
-                wrapMode: Text.WordWrap
-                text: "The top bar appears only on this monitor. Takes effect after reloading (done automatically) / next login for the bar monitor."
-                font.family: Theme.fontFamily
-                font.pixelSize: Theme.fontSmall
-                color: Theme.fgVariant
+                height: 250
+                monitors: root.monitors
+                selected: root.selMon
+                primary: root.primaryName()
+                onPicked: name => root.selMon = name
+                onMoved: (name, x, y) => root.moveMonitor(name, x, y)
             }
 
-            // Layout map: click a monitor to edit it.
+            // After a resolution, refresh rate or scale change: keep it, or it goes back by itself.
             Rectangle {
-                visible: root.monitors.length > 0
+                visible: root.revertLeft > 0
                 width: parent.width
-                height: 170
+                height: 52
                 radius: Theme.radiusMedium
-                color: Theme.surfaceVariant
-                clip: true
+                color: Theme.selectFill
+                border.width: 1
+                border.color: Theme.selectBorder
 
-                readonly property real minX: Math.min.apply(null, root.monitors.map(m => m.x).concat([0]))
-                readonly property real minY: Math.min.apply(null, root.monitors.map(m => m.y).concat([0]))
-                readonly property real maxX: Math.max.apply(null, root.monitors.map(m => m.x + m.lw).concat([1]))
-                readonly property real maxY: Math.max.apply(null, root.monitors.map(m => m.y + m.lh).concat([1]))
-                readonly property real k: Math.min((width - 40) / Math.max(1, maxX - minX), (height - 40) / Math.max(1, maxY - minY))
+                Text {
+                    anchors.left: parent.left
+                    anchors.leftMargin: Theme.spaceMd
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "Keep these display settings?  Going back in " + root.revertLeft + " s"
+                    font.family: Theme.fontFamily
+                    font.pixelSize: Theme.fontNormal
+                    color: Theme.selectText
+                }
 
-                Repeater {
-                    model: root.monitors
-
-                    delegate: Rectangle {
-                        required property var modelData
-                        readonly property bool sel: root.selMon === modelData.name
-                        x: 20 + (parent.width - 40 - (parent.maxX - parent.minX) * parent.k) / 2 + (modelData.x - parent.minX) * parent.k
-                        y: 20 + (parent.height - 40 - (parent.maxY - parent.minY) * parent.k) / 2 + (modelData.y - parent.minY) * parent.k
-                        width: modelData.lw * parent.k - 4
-                        height: modelData.lh * parent.k - 4
-                        radius: 6
-                        color: sel ? Theme.selectFill : Theme.surface
-                        border.width: 2
-                        border.color: sel ? Theme.selectBorder : Theme.outline
-
-                        Column {
-                            anchors.centerIn: parent
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: modelData.name + (root.get("primary_monitor", "") === modelData.name ? " ★" : "")
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontNormal
-                                font.bold: true
-                                color: sel ? Theme.selectText : Theme.fg
-                            }
-                            Text {
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                text: modelData.mode
-                                font.family: Theme.fontFamily
-                                font.pixelSize: Theme.fontSmall
-                                color: sel ? Theme.selectText : Theme.fgVariant
-                            }
-                        }
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.selMon = modelData.name
-                        }
+                Row {
+                    anchors.right: parent.right
+                    anchors.rightMargin: Theme.spaceSm
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: Theme.spaceXs
+                    Chip {
+                        label: "Revert"
+                        onClicked: root.revertMonitors()
+                    }
+                    Chip {
+                        label: "Keep"
+                        active: true
+                        onClicked: root.keepMonitors()
                     }
                 }
             }
@@ -1270,11 +1305,17 @@ FloatingWindow {
                 delegate: Column {
                     id: mon
                     required property var modelData
+                    readonly property var table: Snap.modeTable(modelData.modes)
+                    readonly property string current: root.monitorValue(modelData.name, "mode", modelData.mode)
+                    readonly property string curRes: current.split("@")[0]
+                    readonly property string curRate: current.split("@")[1] || ""
 
                     width: parent.width
                     spacing: Theme.spaceSm
 
                     Text {
+                        width: parent.width
+                        elide: Text.ElideRight
                         text: mon.modelData.name + (mon.modelData.desc.trim() !== "" ? "  ·  " + mon.modelData.desc.trim() : "")
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontNormal
@@ -1283,7 +1324,7 @@ FloatingWindow {
                     }
 
                     Text {
-                        text: "Resolution and refresh rate"
+                        text: "Resolution"
                         font.family: Theme.fontFamily
                         font.pixelSize: Theme.fontSmall
                         color: Theme.fgVariant
@@ -1291,18 +1332,37 @@ FloatingWindow {
                     Flow {
                         width: parent.width
                         spacing: Theme.spaceXs
-                        Chip {
-                            label: "Auto"
-                            active: root.monitorValue(mon.modelData.name, "mode", "") === ""
-                            onClicked: root.setMonitor(mon.modelData.name, "mode", "")
-                        }
                         Repeater {
-                            model: mon.modelData.modes.slice(0, 12)
+                            model: mon.table.resolutions.slice(0, 10)
                             Chip {
                                 required property string modelData
                                 label: modelData
-                                active: root.monitorValue(mon.modelData.name, "mode", "") === modelData
-                                onClicked: root.setMonitor(mon.modelData.name, "mode", modelData)
+                                active: mon.curRes === modelData
+                                onClicked: {
+                                    // Keep the refresh rate when the new resolution has it, else the highest one.
+                                    const rates = mon.table.rates[modelData];
+                                    const rate = rates.indexOf(parseInt(mon.curRate)) >= 0 ? parseInt(mon.curRate) : rates[0];
+                                    root.changeMonitor(mon.modelData.name, "mode", modelData + "@" + rate);
+                                }
+                            }
+                        }
+                    }
+
+                    Text {
+                        text: "Refresh rate"
+                        font.family: Theme.fontFamily
+                        font.pixelSize: Theme.fontSmall
+                        color: Theme.fgVariant
+                    }
+                    Row {
+                        spacing: Theme.spaceXs
+                        Repeater {
+                            model: mon.table.rates[mon.curRes] || []
+                            Chip {
+                                required property int modelData
+                                label: modelData + " Hz"
+                                active: parseInt(mon.curRate) === modelData
+                                onClicked: root.changeMonitor(mon.modelData.name, "mode", mon.curRes + "@" + modelData)
                             }
                         }
                     }
@@ -1321,54 +1381,26 @@ FloatingWindow {
                                 required property string modelData
                                 label: modelData
                                 active: parseFloat(root.monitorValue(mon.modelData.name, "scale", mon.modelData.scale)) === parseFloat(modelData)
-                                onClicked: root.setMonitor(mon.modelData.name, "scale", modelData)
+                                onClicked: root.changeMonitor(mon.modelData.name, "scale", modelData)
                             }
                         }
                     }
 
-                    Text {
-                        visible: root.monitors.length > 1
-                        text: "Place it relative to another monitor"
-                        font.family: Theme.fontFamily
-                        font.pixelSize: Theme.fontSmall
-                        color: Theme.fgVariant
-                    }
                     Flow {
-                        visible: root.monitors.length > 1
                         width: parent.width
                         spacing: Theme.spaceXs
-                        Repeater {
-                            model: {
-                                const out = [];
-                                const sides = ["right", "left", "above", "below"];
-                                for (let i = 0; i < root.monitors.length; i++) {
-                                    if (root.monitors[i].name === mon.modelData.name)
-                                        continue;
-                                    for (let j = 0; j < sides.length; j++)
-                                        out.push({
-                                            other: root.monitors[i].name,
-                                            side: sides[j]
-                                        });
-                                }
-                                return out;
-                            }
-                            Chip {
-                                required property var modelData
-                                label: modelData.side + " of " + modelData.other
-                                onClicked: root.placeMonitor(mon.modelData.name, modelData.other, modelData.side)
-                            }
-                        }
-                    }
-
-                    Row {
-                        spacing: Theme.spaceXs
                         Chip {
-                            label: "Bar on this monitor"
-                            active: root.get("primary_monitor", "") === mon.modelData.name
+                            label: root.primaryName() === mon.modelData.name ? "Bar is on this screen" : "Put the bar on this screen"
+                            active: root.primaryName() === mon.modelData.name
                             onClicked: root.set("primary_monitor", mon.modelData.name)
                         }
                         Chip {
-                            label: "Reset this monitor"
+                            visible: root.monitors.length > 1
+                            label: "Arrange automatically"
+                            onClicked: root.autoArrange()
+                        }
+                        Chip {
+                            label: "Reset this screen"
                             onClicked: {
                                 const l = (root.cfg.monitors || []).filter(e => e.output !== mon.modelData.name);
                                 root.cfg.monitors = l;
@@ -1376,14 +1408,6 @@ FloatingWindow {
                                 saveTimer.restart();
                             }
                         }
-                    }
-
-                    SettingsField {
-                        width: parent.width
-                        label: "Position (advanced)"
-                        placeholder: mon.modelData.pos
-                        text: root.monitorValue(mon.modelData.name, "position", "")
-                        onCommitted: value => root.setMonitor(mon.modelData.name, "position", value.trim())
                     }
                 }
             }

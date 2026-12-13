@@ -126,7 +126,7 @@ for f in sorted(files):
             err(f, n, "unknown type '%s' (typo, missing file or missing from BUILTIN in tools/qml_lint.py)" % m.group(1))
     for n, line in enumerate(lines, 1):
         m = re.match(r'\s*import\s+"([^"]+)"', line)
-        if m and not os.path.isdir(os.path.normpath(os.path.join(os.path.dirname(f), m.group(1)))):
+        if m and not os.path.exists(os.path.normpath(os.path.join(os.path.dirname(f), m.group(1)))):
             err(f, n, "import \"%s\" does not exist" % m.group(1))
 
 for p in problems:
