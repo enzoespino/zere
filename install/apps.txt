@@ -24,11 +24,9 @@ steam|gaming|Steam|pacman|steam|n|Games (SUPER+G; pacman asks you to pick driver
 heroic|gaming|Heroic Games Launcher|aur|heroic-games-launcher-bin|n|Epic, GOG and Amazon games on Linux
 #
 # Media and creative
-vlc|media|VLC|pacman|vlc|n|Video player
 mpv|media|mpv|pacman|mpv|n|Minimal video player
 obs|media|OBS Studio|pacman|obs-studio|n|Streaming and recording
 gimp|media|GIMP|pacman|gimp|n|Image editor
-swayimg|media|swayimg|pacman|swayimg|n|Minimal image viewer
 gpu-screen-recorder|media|GPU Screen Recorder|aur|gpu-screen-recorder|n|Low-overhead screen recording on NVIDIA/AMD
 cura|media|UltiMaker Cura|aur|cura-bin|n|3D printing slicer (AUR cura-bin; there is no repository package named ultimaker-cura)
 #

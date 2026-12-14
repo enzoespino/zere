@@ -50,6 +50,13 @@ dolphin
 kio-extras
 kdegraphics-thumbnailers
 ffmpegthumbs
+
+# Default viewers and players: images (swayimg, edited with satty above), video (Haruna daily, VLC for
+# conversion), files (Dolphin; yazi is in the terminal tools list)
+swayimg
+haruna
+vlc
+xdg-utils
 archlinux-xdg-menu
 git
 lua

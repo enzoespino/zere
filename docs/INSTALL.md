@@ -8,7 +8,7 @@ Pick how much you want; the base is always the same. Everything below comes from
 
 ```mermaid
 flowchart LR
-    A(["./install/install.sh"]) --> B["Base system<br/>50 packages, always"]
+    A(["./install/install.sh"]) --> B["Base system<br/>54 packages, always"]
     B --> C{Profile}
     C -->|desktop| D[Desktop]
     C -->|laptop| E["Laptop<br/>+ battery and power profile"]
@@ -17,7 +17,7 @@ flowchart LR
     E --> G
     F --> G
     G -->|"1 · only the essentials"| H["Nothing extra"]
-    G -->|"2 · everything"| J["All 29 apps"]
+    G -->|"2 · everything"| J["All 27 apps"]
     G -->|"3 · choose blocks"| K["Whole blocks, several at once<br/>or a preset: Work, Leisure, Both"]
     G -->|"--yes"| I["Recommended<br/>6 apps"]
     H --> L{Extras}
@@ -34,7 +34,7 @@ The installer asks one question: **only the essentials, everything, or choose bl
 | **Daily** (`daily`) | Zen Browser, Bitwarden, Bitwarden CLI, Spotify | 4 |
 | **Programming** (`programming`) | Visual Studio Code, LazyVim (Neovim), GitHub CLI, Docker, Virtual machines (QEMU/KVM) | 5 |
 | **Gaming** (`gaming`) | Steam, Heroic Games Launcher | 2 |
-| **Media and creative** (`media`) | VLC, mpv, OBS Studio, GIMP, swayimg, GPU Screen Recorder, UltiMaker Cura | 7 |
+| **Media and creative** (`media`) | mpv, OBS Studio, GIMP, GPU Screen Recorder, UltiMaker Cura | 5 |
 | **Productivity** (`productivity`) | Obsidian, LibreOffice, Zathura (PDF) | 3 |
 | **Social** (`social`) | Vesktop (Discord) | 1 |
 | **Terminal and extras** (`terminal`) | spotify-player (terminal), impala (Wi-Fi terminal UI), bluetui (Bluetooth terminal UI), rbw (Bitwarden CLI), qBittorrent, Printing, Ollama (local AI) | 7 |
@@ -48,15 +48,15 @@ The installer asks one question: **only the essentials, everything, or choose bl
 | You run | You get |
 | --- | --- |
 | `./install/install.sh` | Base + the menu above |
-| `./install/install.sh --no-apps` | Only the base (50 packages) and the extras you flag |
+| `./install/install.sh --no-apps` | Only the base (54 packages) and the extras you flag |
 | `./install/install.sh --yes` | Base + the **6 recommended apps** (✅ below), no questions |
 | `./install/install.sh --blocks programming,gaming` | Base + those blocks (letters `w`, `l`, `b` also work) |
-| `./install/install.sh --all-apps` | Base + **all 29 apps** |
+| `./install/install.sh --all-apps` | Base + **all 27 apps** |
 | `./install/install.sh --apps zen,bitwarden,bw,spotify,vscode,lazyvim` | Base + only those apps |
 
 ```mermaid
-pie showData title Apps by source (29 in total)
-    "🟦 repo" : 18
+pie showData title Apps by source (27 in total)
+    "🟦 repo" : 16
     "🟧 AUR" : 11
 ```
 
@@ -84,7 +84,7 @@ pie showData title Apps by source (29 in total)
 
 **Tools**
 
-`ghostty` `dolphin` `kio-extras` `kdegraphics-thumbnailers` `ffmpegthumbs` `archlinux-xdg-menu` `git` `lua` `imagemagick` `inotify-tools` `wf-recorder` `hyprsunset` `pacman-contrib` `btop` `lm_sensors` `thefuck`
+`ghostty` `dolphin` `kio-extras` `kdegraphics-thumbnailers` `ffmpegthumbs` `swayimg` `haruna` `vlc` `xdg-utils` `archlinux-xdg-menu` `git` `lua` `imagemagick` `inotify-tools` `wf-recorder` `hyprsunset` `pacman-contrib` `btop` `lm_sensors` `thefuck`
 
 **Modern command line tools** (wired into fish: `ls` is `eza`, `cat` is `bat`, `cd` is `zoxide`, `Ctrl+R` is `atuin`, `lg` opens `lazygit`, `y` opens `yazi`...)
 
@@ -134,11 +134,9 @@ Players, recording, image editing and 3D printing.
 
 | | App | Source | Packages | What it is |
 | --- | --- | --- | --- | --- |
-| ⬜ | **VLC** (`vlc`) | 🟦 repo | `vlc` | Video player |
 | ⬜ | **mpv** (`mpv`) | 🟦 repo | `mpv` | Minimal video player |
 | ⬜ | **OBS Studio** (`obs`) | 🟦 repo | `obs-studio` | Streaming and recording |
 | ⬜ | **GIMP** (`gimp`) | 🟦 repo | `gimp` | Image editor |
-| ⬜ | **swayimg** (`swayimg`) | 🟦 repo | `swayimg` | Minimal image viewer |
 | ⬜ | **GPU Screen Recorder** (`gpu-screen-recorder`) | 🟧 AUR | `gpu-screen-recorder` | Low-overhead screen recording on NVIDIA/AMD |
 | ⬜ | **UltiMaker Cura** (`cura`) | 🟧 AUR | `cura-bin` | 3D printing slicer (AUR cura-bin; there is no repository package named ultimaker-cura) |
 
@@ -192,5 +190,5 @@ Terminal tools, torrents, printing and local AI.
 ## Keys for `--apps`
 
 ```
-zen,bitwarden,bw,spotify,vscode,lazyvim,github-cli,docker,virtmanager,steam,heroic,vlc,mpv,obs,gimp,swayimg,gpu-screen-recorder,cura,obsidian,libreoffice,zathura,vesktop,spotify-player,impala,bluetui,rbw,qbittorrent,printing,ollama
+zen,bitwarden,bw,spotify,vscode,lazyvim,github-cli,docker,virtmanager,steam,heroic,mpv,obs,gimp,gpu-screen-recorder,cura,obsidian,libreoffice,zathura,vesktop,spotify-player,impala,bluetui,rbw,qbittorrent,printing,ollama
 ```

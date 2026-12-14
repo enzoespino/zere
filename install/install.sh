@@ -359,6 +359,9 @@ YAML
   fi
 fi
 
+# Default apps (swayimg config with the satty key, file associations): only what is not set yet.
+DRY="$DRY" bash "$REPO/install/default-apps.sh" || true
+
 if (( VIDEO )); then
   say "Installing video wallpaper support"
   mapfile -t VIDEO_PKGS < <(list "$REPO/install/packages-video.txt")

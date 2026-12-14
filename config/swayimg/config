@@ -1,0 +1,6 @@
+# Zere · swayimg: only what differs from the defaults (everything else is swayimg's own).
+# Created by Zere once and never overwritten: edit freely.
+#   e   open the image in satty (quick annotations; satty saves or copies from there)
+
+[keys.viewer]
+e = exec satty --filename "%"

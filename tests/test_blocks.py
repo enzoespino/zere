@@ -64,7 +64,7 @@ class BlocksTest(unittest.TestCase):
     def test_menu_preset_leisure_and_extra_block(self):
         got, _ = run(answers="3\nl 2\n")
         self.assertIn("heroic", got)
-        self.assertIn("vlc", got)
+        self.assertIn("obs", got)
         self.assertIn("vscode", got)  # block 2 = programming, added by number
         self.assertNotIn("obsidian", got)
 

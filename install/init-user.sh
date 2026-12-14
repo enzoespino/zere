@@ -40,6 +40,9 @@ link_if_missing "$SYS/bin/zere-banner" "$HOME/.local/bin/zere-banner"
 # Dolphin: build the KDE service cache once (its "Open with" list).
 command -v kbuildsycoca6 >/dev/null 2>&1 && XDG_MENU_PREFIX=arch- kbuildsycoca6 --noincremental >/dev/null 2>&1 || true
 
+# swayimg config and file associations, only where nothing is set yet.
+bash "$SYS/install/default-apps.sh" || true
+
 mkdir -p "$HOME/.config/zere" "$HOME/.local/state/zere" "$HOME/Pictures/Wallpapers" "$HOME/Pictures/Screenshots"
 
 if [[ ! -e "$HOME/.config/zere/install.env" ]]; then
