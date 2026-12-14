@@ -1,0 +1,67 @@
+"""The installer in --dry-run for every profile and option set, as a normal user on a fake CachyOS (ZERE_FORCE).
+
+It cannot prove the packages install, but it catches what breaks on only some machines: a profile whose list
+fails, an option that aborts, or a dry run that writes something."""
+
+import os
+import shutil
+import subprocess
+import tempfile
+import unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+INSTALL = os.path.join(ROOT, "install", "install.sh")
+
+
+def run(home, *args):
+    env = dict(os.environ, HOME=home, ZERE_FORCE="1")
+    cmd = ["bash", INSTALL, "--dry-run", "--yes", *args]
+    if os.geteuid() == 0:  # the installer refuses root: drop to "nobody" (CI runs as a normal user)
+        cmd = ["setpriv", "--reuid=65534", "--regid=65534", "--clear-groups", *cmd]
+    return subprocess.run(cmd, env=env, capture_output=True, text=True, timeout=120)
+
+
+@unittest.skipIf(os.geteuid() == 0 and not shutil.which("setpriv"), "cannot drop root")
+class InstallerProfiles(unittest.TestCase):
+    def go(self, *args):
+        with tempfile.TemporaryDirectory() as home:
+            os.chmod(home, 0o777)
+            r = run(home, *args)
+            left = os.listdir(home)
+        return r, left
+
+    def test_every_profile_dry_runs_and_writes_nothing(self):
+        for profile in ("desktop", "laptop", "vm"):
+            with self.subTest(profile=profile):
+                r, left = self.go("--profile", profile)
+                self.assertEqual(r.returncode, 0, r.stdout[-800:] + r.stderr[-800:])
+                self.assertEqual(left, [], "a dry run wrote into HOME")
+
+    def test_profile_specific_packages(self):
+        out = {p: self.go("--profile", p)[0].stdout for p in ("desktop", "laptop", "vm")}
+        self.assertIn("upower", out["laptop"])
+        self.assertNotIn("upower", out["desktop"])
+        self.assertIn("vulkan-virtio", out["vm"])
+        self.assertNotIn("vulkan-virtio", out["desktop"])
+
+    def test_option_sets(self):
+        for args in (
+            ("--no-apps",),
+            ("--all-apps",),
+            ("--blocks", "gaming,programming"),
+            ("--no-greeter", "--no-splash"),
+            ("--with-steam", "--with-tailscale", "--with-video-wallpaper"),
+            ("--profile", "laptop", "--all-apps"),
+        ):
+            with self.subTest(args=args):
+                r, left = self.go(*args)
+                self.assertEqual(r.returncode, 0, r.stdout[-800:] + r.stderr[-800:])
+                self.assertEqual(left, [])
+
+    def test_bad_profile_is_refused(self):
+        r, _ = self.go("--profile", "toaster")
+        self.assertNotEqual(r.returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
