@@ -25,7 +25,7 @@ def app_rows():
     return rows
 
 
-LIST_FILES = ("packages.txt", "packages-cli.txt", "packages-laptop.txt", "packages-video.txt", "packages-btrfs.txt")
+LIST_FILES = ("packages.txt", "packages-cli.txt", "packages-laptop.txt", "packages-btrfs.txt")
 
 
 def package_lists_dict():

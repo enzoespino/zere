@@ -512,7 +512,7 @@ Singleton {
         id: videoPlayer
         onExited: (code, status) => {
             if (root.videoActive && Date.now() - root.videoStartedAt < 3000) {
-                console.warn("zere: mpvpaper exited right away (is it installed? see --with-video-wallpaper); showing a still frame");
+                console.warn("zere: mpvpaper exited right away (is it installed? it comes with the "Video and GIF wallpapers" app of the installer); showing a still frame");
                 root.videoFailed = true;
             }
         }

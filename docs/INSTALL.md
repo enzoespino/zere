@@ -17,7 +17,7 @@ flowchart LR
     E --> G
     F --> G
     G -->|"1 · only the essentials"| H["Nothing extra"]
-    G -->|"2 · everything"| J["All 22 apps"]
+    G -->|"2 · everything"| J["All 24 apps"]
     G -->|"3 · choose blocks"| K["Whole blocks, several at once<br/>or a preset: Work, Leisure, Both"]
     G -->|"--yes"| I["Recommended<br/>6 apps"]
     H --> L{Extras}
@@ -34,10 +34,10 @@ The installer asks one question: **only the essentials, everything, or choose bl
 | **Daily** (`daily`) | Zen Browser, Bitwarden, Bitwarden CLI, Spotify | 4 |
 | **Programming** (`programming`) | Visual Studio Code, LazyVim (Neovim), GitHub CLI, Docker, Virtual machines (QEMU/KVM) | 5 |
 | **Gaming** (`gaming`) | Steam, Heroic Games Launcher | 2 |
-| **Media and creative** (`media`) | OBS Studio, GIMP, GPU Screen Recorder, UltiMaker Cura | 4 |
+| **Media and creative** (`media`) | OBS Studio, GIMP, GPU Screen Recorder, UltiMaker Cura, Video and GIF wallpapers | 5 |
 | **Productivity** (`productivity`) | Obsidian, Zathura (PDF) | 2 |
 | **Social** (`social`) | Vesktop (Discord) | 1 |
-| **Terminal and extras** (`terminal`) | impala (Wi-Fi terminal UI), bluetui (Bluetooth terminal UI), qBittorrent, Printing | 4 |
+| **Terminal and extras** (`terminal`) | impala (Wi-Fi terminal UI), bluetui (Bluetooth terminal UI), qBittorrent, Printing, Tailscale | 5 |
 
 | Preset | Blocks |
 | --- | --- |
@@ -51,13 +51,13 @@ The installer asks one question: **only the essentials, everything, or choose bl
 | `./install/install.sh --no-apps` | Only the base (58 packages) and the extras you flag |
 | `./install/install.sh --yes` | Base + the **6 recommended apps** (✅ below), no questions |
 | `./install/install.sh --blocks programming,gaming` | Base + those blocks (letters `w`, `l`, `b` also work) |
-| `./install/install.sh --all-apps` | Base + **all 22 apps** |
+| `./install/install.sh --all-apps` | Base + **all 24 apps** |
 | `./install/install.sh --apps zen,bitwarden,bw,spotify,vscode,lazyvim` | Base + only those apps |
 
 ```mermaid
-pie showData title Apps by source (22 in total)
-    "🟦 repo" : 13
-    "🟧 AUR" : 9
+pie showData title Apps by source (24 in total)
+    "🟦 repo" : 14
+    "🟧 AUR" : 10
 ```
 
 ## Base system (always)
@@ -138,6 +138,7 @@ Players, recording, image editing and 3D printing.
 | ⬜ | **GIMP** (`gimp`) | 🟦 repo | `gimp` | Image editor |
 | ⬜ | **GPU Screen Recorder** (`gpu-screen-recorder`) | 🟧 AUR | `gpu-screen-recorder` | Low-overhead screen recording on NVIDIA/AMD |
 | ⬜ | **UltiMaker Cura** (`cura`) | 🟧 AUR | `cura-bin` | 3D printing slicer (AUR cura-bin; there is no repository package named ultimaker-cura) |
+| ⬜ | **Video and GIF wallpapers** (`video-wallpaper`) | 🟧 AUR | `mpv` `mpvpaper` | mpvpaper (AUR) plays them behind the desktop, always without sound; the picker lists videos and GIFs next to images |
 
 ### Productivity
 
@@ -166,6 +167,7 @@ Terminal tools, torrents, printing and local AI.
 | ⬜ | **bluetui (Bluetooth terminal UI)** (`bluetui`) | 🟧 AUR | `bluetui` | Manage Bluetooth from the terminal |
 | ⬜ | **qBittorrent** (`qbittorrent`) | 🟦 repo | `qbittorrent` | Torrent client |
 | ⬜ | **Printing** (`printing`) | 🟦 repo | `cups` `system-config-printer` | Printers (Settings > Network > Printers) |
+| ⬜ | **Tailscale** (`tailscale`) | 🟦 repo | `tailscale` | Private network between your devices (bar indicator and menu). The installer enables tailscaled; run `sudo tailscale up` once and `sudo tailscale set --operator=$USER` |
 
 > A package never appears in two lists: what the base or the command line tools already install is left out of the app rows.
 
@@ -177,9 +179,6 @@ Terminal tools, torrents, printing and local AI.
 | `--with-login` | greetd, greetd-tuigreet | `install/install.sh` | Plain text login screen instead |
 | splash (default, `--no-splash` skips it) | plymouth | `install/splash.sh` | Boot animation |
 | Gemini CLI (if missing) | gemini-cli, or npm `@google/gemini-cli` | `install/install.sh` | `SUPER+A` opens it |
-| `--with-tailscale` | tailscale (+ enables tailscaled) | `install/install.sh` | Bar indicator and dropdown |
-| `--with-video-wallpaper` | mpv, mpvpaper (AUR); videos play without sound | `install/packages-video.txt` | Video and GIF wallpapers |
-| `--with-steam` (or the Gaming block) | steam | `install/apps.txt` | Pacman asks which drivers to use |
 | `--profile laptop` | upower, power-profiles-daemon | `install/packages-laptop.txt` | Battery and power profile |
 | btrfs root (detected) | snapper, btrfs-assistant (+ snapper root config) | `install/packages-btrfs.txt` | Snapshots before `zere update` |
 | firewall (always) | ufw (enabled: nothing in, everything out, only if not active yet) | `install/packages.txt` | Open a port with `sudo ufw allow <port>` |
@@ -187,5 +186,5 @@ Terminal tools, torrents, printing and local AI.
 ## Keys for `--apps`
 
 ```
-zen,bitwarden,bw,spotify,vscode,lazyvim,github-cli,docker,virtmanager,steam,heroic,obs,gimp,gpu-screen-recorder,cura,obsidian,zathura,vesktop,impala,bluetui,qbittorrent,printing
+zen,bitwarden,bw,spotify,vscode,lazyvim,github-cli,docker,virtmanager,steam,heroic,obs,gimp,gpu-screen-recorder,cura,obsidian,zathura,vesktop,impala,bluetui,qbittorrent,printing,video-wallpaper,tailscale
 ```

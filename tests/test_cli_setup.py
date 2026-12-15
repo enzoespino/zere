@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 SRC = (ROOT / "install" / "install.sh").read_text()
-GIT_PART = SRC[SRC.index("# git + lazygit use delta"):SRC.index("if (( VIDEO )); then")]
+GIT_PART = SRC[SRC.index("# git + lazygit use delta"):SRC.index("# Default apps (swayimg config")]
 
 
 def run_git_part(home, with_delta=True, dry=0):

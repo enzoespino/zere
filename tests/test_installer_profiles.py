@@ -50,7 +50,7 @@ class InstallerProfiles(unittest.TestCase):
             ("--all-apps",),
             ("--blocks", "gaming,programming"),
             ("--no-greeter", "--no-splash"),
-            ("--with-steam", "--with-tailscale", "--with-video-wallpaper"),
+            ("--apps", "steam,tailscale,video-wallpaper"),
             ("--profile", "laptop", "--all-apps"),
         ):
             with self.subTest(args=args):
@@ -72,7 +72,26 @@ class InstallerProfiles(unittest.TestCase):
         self.assertIn("ufw --force enable", out)
         self.assertIn("enable --now ufw.service", out)
         self.assertNotIn("allow in on tailscale0", out)
-        self.assertIn("allow in on tailscale0", self.go("--with-tailscale")[0].stdout)
+        self.assertIn("allow in on tailscale0", self.go("--apps", "tailscale")[0].stdout)
+
+    def test_everything_installs_everything(self):
+        # No separate flags: "everything" has Steam, Tailscale and the video wallpapers too.
+        for args in (("--all-apps",), ("--blocks", "all")):
+            with self.subTest(args=args):
+                r = self.go(*args)[0]
+                out = r.stdout + r.stderr
+                for want in ("steam", "tailscale", "mpvpaper", "heroic", "docker"):
+                    self.assertIn(want, out)
+                self.assertIn("enable --now tailscaled.service", out)
+        # a partial choice has none of them
+        r = self.go("--blocks", "programming")[0]
+        out = r.stdout + r.stderr
+        for no in ("steam", "tailscale", "mpvpaper"):
+            self.assertNotIn(no, out)
+
+    def test_the_old_app_flags_are_gone(self):
+        for flag in ("--with-steam", "--with-tailscale", "--with-video-wallpaper"):
+            self.assertNotEqual(self.go(flag)[0].returncode, 0, flag)
 
     def test_removed_packages_are_not_installed(self):
         out = self.go("--all-apps")[0].stdout

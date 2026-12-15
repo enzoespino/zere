@@ -1,3 +1,0 @@
-# Extra packages for video / GIF wallpapers (install.sh --with-video-wallpaper).
-# mpvpaper itself is in the AUR and is installed separately.
-mpv

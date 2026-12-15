@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Zere · installer. CachyOS only.
 #
-# Usage:  ./install/install.sh [--dry-run] [--profile vm|desktop|laptop] [--no-apps|--all-apps|--apps a,b,c] [--yes] [--with-steam] [--with-tailscale] [--with-video-wallpaper] [--with-login] [--with-greeter] [--autostart-tty]
+# Usage:  ./install/install.sh [--dry-run] [--profile vm|desktop|laptop] [--no-apps|--all-apps|--apps a,b,c] [--yes] [--with-login] [--with-greeter] [--autostart-tty]
 #
 #   --dry-run       show what would happen without touching anything
 #   --profile       vm | desktop | laptop (default: desktop)
@@ -13,9 +13,6 @@
 #   --no-splash     do not install the Zere boot splash (Plymouth theme; replaces the distribution one by default)
 #   --no-quiet-boot do not add the quiet-boot kernel parameters (by default they are added, with a backup of the bootloader config)
 #   --yes           no questions: recommended apps only (the ones marked y in apps.txt)
-#   --with-steam    install Steam (interactive: pacman asks you to pick drivers)
-#   --with-tailscale  install Tailscale and enable tailscaled (bar indicator + dropdown)
-#   --with-video-wallpaper  install mpv, ffmpeg and mpvpaper (AUR) for video / GIF wallpapers
 #   --with-login    install greetd + tuigreet as the login screen (replaces the TTY login)
 #   --with-greeter  install greetd + cage + Zere's own Quickshell greeter (this is the DEFAULT; replaces the TTY login)
 #   --no-greeter    keep the TTY login (Hyprland then starts through the tty1 autostart)
@@ -38,9 +35,6 @@ BLOCKS_LIST=""
 YES=0
 SPLASH=1   # Zere boot splash (Plymouth); --no-splash skips it
 QUIET=1    # quiet boot is part of the setup; --no-quiet-boot skips it
-STEAM=0
-TAILSCALE=0
-VIDEO=0
 LOGIN=0
 GREETER=1
 AUTOSTART_TTY=1
@@ -58,9 +52,6 @@ while [[ $# -gt 0 ]]; do
     --quiet-boot) QUIET=1 ;;
     --no-quiet-boot) QUIET=0 ;;
     --no-splash) SPLASH=0 ;;
-    --with-steam) STEAM=1 ;;
-    --with-tailscale) TAILSCALE=1 ;;
-    --with-video-wallpaper) VIDEO=1 ;;
     --with-login) LOGIN=1; GREETER=0 ;;
     --with-greeter) GREETER=1 ;;
     --no-greeter) GREETER=0 ;;
@@ -189,7 +180,6 @@ app_installed() {  # first package of the entry is the marker
 }
 
 declare -A CHOSEN
-if (( STEAM )); then CHOSEN[steam]=1; fi
 
 # Mark every app of a block as chosen.
 choose_block() {
@@ -318,7 +308,7 @@ install_apps() {
   fi
 }
 
-if [[ "$APPS_MODE" != none ]] || (( STEAM )); then
+if [[ "$APPS_MODE" != none ]]; then
   choose_apps
   install_apps
 fi
@@ -367,20 +357,6 @@ fi
 
 # Default apps (swayimg config with the satty key, file associations): only what is not set yet.
 DRY="$DRY" bash "$REPO/install/default-apps.sh" || true
-
-if (( VIDEO )); then
-  say "Installing video wallpaper support"
-  mapfile -t VIDEO_PKGS < <(list "$REPO/install/packages-video.txt")
-  run sudo pacman -S --needed --noconfirm "${VIDEO_PKGS[@]}"
-  # mpvpaper lives in the AUR: use an AUR helper if there is one.
-  if command -v paru >/dev/null 2>&1; then
-    run paru -S --needed --noconfirm mpvpaper
-  elif command -v yay >/dev/null 2>&1; then
-    run yay -S --needed --noconfirm mpvpaper
-  else
-    warn "No AUR helper found. Install mpvpaper yourself (for example: paru -S mpvpaper); video wallpapers need it."
-  fi
-fi
 
 # 3. Config links (with a backup if something already exists)
 link() {
@@ -520,8 +496,9 @@ fi
 # 6. Services
 run sudo systemctl enable --now NetworkManager.service
 run sudo systemctl enable --now bluetooth.service
+TAILSCALE=0
+if [[ -n "${CHOSEN[tailscale]:-}" ]] && { (( DRY )) || app_installed tailscale; }; then TAILSCALE=1; fi
 if (( TAILSCALE )); then
-  run sudo pacman -S --needed --noconfirm tailscale
   run sudo systemctl enable --now tailscaled.service
   say "Tailscale: run 'sudo tailscale up' once, then 'sudo tailscale set --operator=\$USER' so the bar can toggle it."
 fi

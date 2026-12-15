@@ -41,3 +41,5 @@ impala|terminal|impala (Wi-Fi terminal UI)|aur|impala|n|Manage Wi-Fi from the te
 bluetui|terminal|bluetui (Bluetooth terminal UI)|aur|bluetui|n|Manage Bluetooth from the terminal
 qbittorrent|terminal|qBittorrent|pacman|qbittorrent|n|Torrent client
 printing|terminal|Printing|pacman|cups system-config-printer|n|Printers (Settings > Network > Printers)
+video-wallpaper|media|Video and GIF wallpapers|aur|mpv mpvpaper|n|mpvpaper (AUR) plays them behind the desktop, always without sound; the picker lists videos and GIFs next to images
+tailscale|terminal|Tailscale|pacman|tailscale|n|Private network between your devices (bar indicator and menu). The installer enables tailscaled; run `sudo tailscale up` once and `sudo tailscale set --operator=$USER`

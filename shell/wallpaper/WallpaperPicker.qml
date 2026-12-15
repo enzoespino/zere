@@ -8,7 +8,7 @@
 // Cards use small cached thumbnails (bin/zere-thumbs, made at start and on every open), so
 // opening is instant. The wallpaper changes only when you pick one.
 // Picking one saves it and regenerates the theme palette with matugen
-// (videos need mpvpaper, see install.sh --with-video-wallpaper).
+// (videos need mpvpaper: the "Video and GIF wallpapers" app of the installer).
 import QtQuick
 import Qt.labs.folderlistmodel
 import Quickshell
