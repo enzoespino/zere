@@ -1,0 +1,4 @@
+# Extra packages when the root filesystem is btrfs (snapshots before updates, a GUI to browse them).
+# One package per line.
+snapper
+btrfs-assistant

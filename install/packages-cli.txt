@@ -20,5 +20,9 @@ television
 fzf
 atuin
 lazygit
-lazydocker
 fastfetch
+
+# Data and tool versions
+jq
+go-yq
+mise

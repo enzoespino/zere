@@ -13,8 +13,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 INSTALL = os.path.join(ROOT, "install", "install.sh")
 
 
-def run(home, *args):
-    env = dict(os.environ, HOME=home, ZERE_FORCE="1")
+def run(home, *args, **extra):
+    env = dict(os.environ, HOME=home, ZERE_FORCE="1", **extra)
     cmd = ["bash", INSTALL, "--dry-run", "--yes", *args]
     if os.geteuid() == 0:  # the installer refuses root: drop to "nobody" (CI runs as a normal user)
         cmd = ["setpriv", "--reuid=65534", "--regid=65534", "--clear-groups", *cmd]
@@ -23,10 +23,10 @@ def run(home, *args):
 
 @unittest.skipIf(os.geteuid() == 0 and not shutil.which("setpriv"), "cannot drop root")
 class InstallerProfiles(unittest.TestCase):
-    def go(self, *args):
+    def go(self, *args, **extra):
         with tempfile.TemporaryDirectory() as home:
             os.chmod(home, 0o777)
-            r = run(home, *args)
+            r = run(home, *args, **extra)
             left = os.listdir(home)
         return r, left
 
@@ -57,6 +57,28 @@ class InstallerProfiles(unittest.TestCase):
                 r, left = self.go(*args)
                 self.assertEqual(r.returncode, 0, r.stdout[-800:] + r.stderr[-800:])
                 self.assertEqual(left, [])
+
+    def test_snapshots_only_on_btrfs(self):
+        btrfs = self.go(ZERE_ROOT_FS="btrfs")[0].stdout
+        ext4 = self.go(ZERE_ROOT_FS="ext4")[0].stdout
+        self.assertIn("btrfs-assistant", btrfs)
+        self.assertIn("snapper -c root create-config", btrfs)
+        self.assertNotIn("btrfs-assistant", ext4)
+        self.assertNotIn("snapper", ext4)
+
+    def test_firewall_is_set_up(self):
+        out = self.go()[0].stdout
+        self.assertIn("ufw default deny incoming", out)
+        self.assertIn("ufw --force enable", out)
+        self.assertIn("enable --now ufw.service", out)
+        self.assertNotIn("allow in on tailscale0", out)
+        self.assertIn("allow in on tailscale0", self.go("--with-tailscale")[0].stdout)
+
+    def test_removed_packages_are_not_installed(self):
+        out = self.go("--all-apps")[0].stdout
+        for gone in ("thefuck", "ollama", "rbw", "spotify-player", "libreoffice"):
+            self.assertNotIn(gone, out)
+        self.assertIn("lazydocker", out)
 
     def test_bad_profile_is_refused(self):
         r, _ = self.go("--profile", "toaster")

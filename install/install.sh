@@ -103,6 +103,12 @@ mapfile -t PKGS < <(list "$REPO/install/packages.txt")
 if [[ "$PROFILE" == "vm" ]]; then
   PKGS+=(mesa vulkan-virtio)
 fi
+# Snapshots before updates (snapper) only make sense on btrfs. ZERE_ROOT_FS overrides the detection (tests).
+ROOTFS="${ZERE_ROOT_FS:-$(findmnt -no FSTYPE / 2>/dev/null || true)}"
+if [[ "$ROOTFS" == "btrfs" ]]; then
+  mapfile -t BTRFS_PKGS < <(list "$REPO/install/packages-btrfs.txt")
+  PKGS+=("${BTRFS_PKGS[@]}")
+fi
 if [[ "$PROFILE" == "laptop" ]]; then
   mapfile -t LAPTOP_PKGS < <(list "$REPO/install/packages-laptop.txt")
   PKGS+=("${LAPTOP_PKGS[@]}")
@@ -467,15 +473,8 @@ if status is-interactive
 end
 # <<< zere cli
 FISH
-    # `fuck` (thefuck): corrects the previous command. Its own managed block, so it can change on its own.
+    # `thefuck` was dropped: remove the block older versions of the installer wrote.
     sed -i '/^# >>> zere fuck/,/^# <<< zere fuck/d' "$cf"
-    cat >> "$cf" <<'FISH'
-# >>> zere fuck (managed by the Zere installer)
-if status is-interactive; and type -q thefuck
-    thefuck --alias | source
-end
-# <<< zere fuck
-FISH
   fi
 fi
 case ":$PATH:" in
@@ -529,6 +528,25 @@ fi
 if [[ "$PROFILE" == "laptop" ]]; then
   run sudo systemctl enable --now upower.service
   run sudo systemctl enable --now power-profiles-daemon.service
+fi
+
+# Firewall: ufw with the usual policy (nothing in, everything out), only set up when it is not active yet,
+# so rules you already have stay. Open a port later with: sudo ufw allow <port>
+if (( DRY )) || command -v ufw >/dev/null 2>&1; then
+  if (( DRY )) || sudo ufw status 2>/dev/null | head -n1 | grep -q inactive; then
+    run sudo ufw default deny incoming
+    run sudo ufw default allow outgoing
+    if (( TAILSCALE )); then run sudo ufw allow in on tailscale0; fi
+    run sudo ufw --force enable
+  fi
+  run sudo systemctl enable --now ufw.service
+fi
+
+# Snapshots: create snapper's root config when there is none (btrfs only). CachyOS may already have one.
+if [[ "$ROOTFS" == "btrfs" ]] && { (( DRY )) || command -v snapper >/dev/null 2>&1; }; then
+  if (( DRY )) || [[ ! -e /etc/snapper/configs/root ]]; then
+    run sudo snapper -c root create-config / || warn "snapper could not create its root config; run: sudo snapper -c root create-config /"
+  fi
 fi
 
 # Optional login screen (greetd + tuigreet). It replaces the TTY login.

@@ -97,7 +97,7 @@ class CliSetupTest(unittest.TestCase):
         names = [x.strip() for x in (ROOT / "install" / "packages-cli.txt").read_text().splitlines()
                  if x.strip() and not x.startswith("#")]
         for want in ("paru", "eza", "bat", "zoxide", "fd", "ripgrep", "dust", "duf", "procs", "btop", "tealdeer",
-                     "git-delta", "sd", "xh", "yazi", "television", "fzf", "atuin", "lazygit", "lazydocker", "fastfetch"):
+                     "git-delta", "sd", "xh", "yazi", "television", "fzf", "atuin", "lazygit", "fastfetch", "jq", "mise"):
             self.assertIn(want, names)
 
 

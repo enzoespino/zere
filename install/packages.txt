@@ -26,6 +26,8 @@ networkmanager
 bluez
 bluez-utils
 playerctl
+pavucontrol
+easyeffects
 
 # Utilities (screenshots, clipboard, notifications)
 grim
@@ -57,6 +59,8 @@ swayimg
 haruna
 vlc
 xdg-utils
+7zip
+ffmpeg
 archlinux-xdg-menu
 git
 lua
@@ -65,6 +69,8 @@ inotify-tools
 wf-recorder
 hyprsunset
 pacman-contrib
-btop
 lm_sensors
-thefuck
+
+# System: firewall (enabled by the installer: nothing in, everything out) and firmware updates
+ufw
+fwupd

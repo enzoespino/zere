@@ -8,7 +8,7 @@ Pick how much you want; the base is always the same. Everything below comes from
 
 ```mermaid
 flowchart LR
-    A(["./install/install.sh"]) --> B["Base system<br/>54 packages, always"]
+    A(["./install/install.sh"]) --> B["Base system<br/>58 packages, always"]
     B --> C{Profile}
     C -->|desktop| D[Desktop]
     C -->|laptop| E["Laptop<br/>+ battery and power profile"]
@@ -17,7 +17,7 @@ flowchart LR
     E --> G
     F --> G
     G -->|"1 · only the essentials"| H["Nothing extra"]
-    G -->|"2 · everything"| J["All 27 apps"]
+    G -->|"2 · everything"| J["All 22 apps"]
     G -->|"3 · choose blocks"| K["Whole blocks, several at once<br/>or a preset: Work, Leisure, Both"]
     G -->|"--yes"| I["Recommended<br/>6 apps"]
     H --> L{Extras}
@@ -34,10 +34,10 @@ The installer asks one question: **only the essentials, everything, or choose bl
 | **Daily** (`daily`) | Zen Browser, Bitwarden, Bitwarden CLI, Spotify | 4 |
 | **Programming** (`programming`) | Visual Studio Code, LazyVim (Neovim), GitHub CLI, Docker, Virtual machines (QEMU/KVM) | 5 |
 | **Gaming** (`gaming`) | Steam, Heroic Games Launcher | 2 |
-| **Media and creative** (`media`) | mpv, OBS Studio, GIMP, GPU Screen Recorder, UltiMaker Cura | 5 |
-| **Productivity** (`productivity`) | Obsidian, LibreOffice, Zathura (PDF) | 3 |
+| **Media and creative** (`media`) | OBS Studio, GIMP, GPU Screen Recorder, UltiMaker Cura | 4 |
+| **Productivity** (`productivity`) | Obsidian, Zathura (PDF) | 2 |
 | **Social** (`social`) | Vesktop (Discord) | 1 |
-| **Terminal and extras** (`terminal`) | spotify-player (terminal), impala (Wi-Fi terminal UI), bluetui (Bluetooth terminal UI), rbw (Bitwarden CLI), qBittorrent, Printing, Ollama (local AI) | 7 |
+| **Terminal and extras** (`terminal`) | impala (Wi-Fi terminal UI), bluetui (Bluetooth terminal UI), qBittorrent, Printing | 4 |
 
 | Preset | Blocks |
 | --- | --- |
@@ -48,16 +48,16 @@ The installer asks one question: **only the essentials, everything, or choose bl
 | You run | You get |
 | --- | --- |
 | `./install/install.sh` | Base + the menu above |
-| `./install/install.sh --no-apps` | Only the base (54 packages) and the extras you flag |
+| `./install/install.sh --no-apps` | Only the base (58 packages) and the extras you flag |
 | `./install/install.sh --yes` | Base + the **6 recommended apps** (✅ below), no questions |
 | `./install/install.sh --blocks programming,gaming` | Base + those blocks (letters `w`, `l`, `b` also work) |
-| `./install/install.sh --all-apps` | Base + **all 27 apps** |
+| `./install/install.sh --all-apps` | Base + **all 22 apps** |
 | `./install/install.sh --apps zen,bitwarden,bw,spotify,vscode,lazyvim` | Base + only those apps |
 
 ```mermaid
-pie showData title Apps by source (27 in total)
-    "🟦 repo" : 16
-    "🟧 AUR" : 11
+pie showData title Apps by source (22 in total)
+    "🟦 repo" : 13
+    "🟧 AUR" : 9
 ```
 
 ## Base system (always)
@@ -72,7 +72,7 @@ pie showData title Apps by source (27 in total)
 
 **Audio, network and Bluetooth**
 
-`pipewire` `pipewire-pulse` `wireplumber` `networkmanager` `bluez` `bluez-utils` `playerctl`
+`pipewire` `pipewire-pulse` `wireplumber` `networkmanager` `bluez` `bluez-utils` `playerctl` `pavucontrol` `easyeffects`
 
 **Utilities (screenshots, clipboard, notifications)**
 
@@ -84,13 +84,13 @@ pie showData title Apps by source (27 in total)
 
 **Tools**
 
-`ghostty` `dolphin` `kio-extras` `kdegraphics-thumbnailers` `ffmpegthumbs` `swayimg` `haruna` `vlc` `xdg-utils` `archlinux-xdg-menu` `git` `lua` `imagemagick` `inotify-tools` `wf-recorder` `hyprsunset` `pacman-contrib` `btop` `lm_sensors` `thefuck`
+`ghostty` `dolphin` `kio-extras` `kdegraphics-thumbnailers` `ffmpegthumbs` `swayimg` `haruna` `vlc` `xdg-utils` `7zip` `ffmpeg` `archlinux-xdg-menu` `git` `lua` `imagemagick` `inotify-tools` `wf-recorder` `hyprsunset` `pacman-contrib` `lm_sensors` `ufw` `fwupd`
 
 **Modern command line tools** (wired into fish: `ls` is `eza`, `cat` is `bat`, `cd` is `zoxide`, `Ctrl+R` is `atuin`, `lg` opens `lazygit`, `y` opens `yazi`...)
 
-`paru` `eza` `bat` `zoxide` `fd` `ripgrep` `dust` `duf` `procs` `btop` `tealdeer` `git-delta` `sd` `xh` `yazi` `television` `fzf` `atuin` `lazygit` `lazydocker` `fastfetch`
+`paru` `eza` `bat` `zoxide` `fd` `ripgrep` `dust` `duf` `procs` `btop` `tealdeer` `git-delta` `sd` `xh` `yazi` `television` `fzf` `atuin` `lazygit` `fastfetch` `jq` `go-yq` `mise`
 
-Also set up, not packages: the `zere` command, links in `~/.config/hypr` and `~/.config/quickshell/zere`, the terminal banner (CPU, GPU, RAM, disk, IP), the `fuck` alias and the CLI aliases in fish, git and lazygit using `delta`, the wallpapers, and the system copy in `/usr/share/zere`.
+Also set up, not packages: the `zere` command, links in `~/.config/hypr` and `~/.config/quickshell/zere`, the terminal banner (CPU, GPU, RAM, disk, IP), the CLI aliases in fish, git and lazygit using `delta`, the wallpapers, and the system copy in `/usr/share/zere`.
 
 ## Apps
 
@@ -114,9 +114,9 @@ Editors, Git, containers and virtual machines.
 | | App | Source | Packages | What it is |
 | --- | --- | --- | --- | --- |
 | ✅ | **Visual Studio Code** (`vscode`) | 🟧 AUR | `visual-studio-code-bin` | Code editor, the Microsoft build (SUPER+C) |
-| ✅ | **LazyVim (Neovim)** (`lazyvim`) | 🟦 repo | `neovim` `ripgrep` `fd` `lazygit` `tree-sitter-cli` `nodejs` `npm` `gcc` | Neovim with the LazyVim setup. The installer puts the official LazyVim starter in ~/.config/nvim only if that folder does not exist yet; the first `nvim` run downloads the plugins |
+| ✅ | **LazyVim (Neovim)** (`lazyvim`) | 🟦 repo | `neovim` `tree-sitter-cli` `nodejs` `npm` `gcc` | Neovim with the LazyVim setup. The installer puts the official LazyVim starter in ~/.config/nvim only if that folder does not exist yet; the first `nvim` run downloads the plugins |
 | ⬜ | **GitHub CLI** (`github-cli`) | 🟦 repo | `github-cli` | gh command line |
-| ⬜ | **Docker** (`docker`) | 🟦 repo | `docker` `docker-compose` | Containers (you still need to enable the service) |
+| ⬜ | **Docker** (`docker`) | 🟦 repo | `docker` `docker-compose` `lazydocker` | Containers (you still need to enable the service) |
 | ⬜ | **Virtual machines (QEMU/KVM)** (`virtmanager`) | 🟦 repo | `virt-manager` `qemu-desktop` `libvirt` `dnsmasq` `edk2-ovmf` `swtpm` | virt-manager with QEMU/KVM, UEFI and TPM support (after installing: enable libvirtd and join the libvirt group, the installer prints the commands) |
 
 ### Gaming
@@ -134,7 +134,6 @@ Players, recording, image editing and 3D printing.
 
 | | App | Source | Packages | What it is |
 | --- | --- | --- | --- | --- |
-| ⬜ | **mpv** (`mpv`) | 🟦 repo | `mpv` | Minimal video player |
 | ⬜ | **OBS Studio** (`obs`) | 🟦 repo | `obs-studio` | Streaming and recording |
 | ⬜ | **GIMP** (`gimp`) | 🟦 repo | `gimp` | Image editor |
 | ⬜ | **GPU Screen Recorder** (`gpu-screen-recorder`) | 🟧 AUR | `gpu-screen-recorder` | Low-overhead screen recording on NVIDIA/AMD |
@@ -147,7 +146,6 @@ Notes, office and PDFs.
 | | App | Source | Packages | What it is |
 | --- | --- | --- | --- | --- |
 | ⬜ | **Obsidian** (`obsidian`) | 🟦 repo | `obsidian` | Notes |
-| ⬜ | **LibreOffice** (`libreoffice`) | 🟦 repo | `libreoffice-fresh` | Office suite |
 | ⬜ | **Zathura (PDF)** (`zathura`) | 🟦 repo | `zathura` `zathura-pdf-mupdf` | Minimal PDF viewer |
 
 ### Social
@@ -164,15 +162,12 @@ Terminal tools, torrents, printing and local AI.
 
 | | App | Source | Packages | What it is |
 | --- | --- | --- | --- | --- |
-| ⬜ | **spotify-player (terminal)** (`spotify-player`) | 🟧 AUR | `spotify-player` | Spotify in the terminal (Premium) |
 | ⬜ | **impala (Wi-Fi terminal UI)** (`impala`) | 🟧 AUR | `impala` | Manage Wi-Fi from the terminal |
 | ⬜ | **bluetui (Bluetooth terminal UI)** (`bluetui`) | 🟧 AUR | `bluetui` | Manage Bluetooth from the terminal |
-| ⬜ | **rbw (Bitwarden CLI)** (`rbw`) | 🟧 AUR | `rbw` | Bitwarden from the terminal, without the Electron app |
 | ⬜ | **qBittorrent** (`qbittorrent`) | 🟦 repo | `qbittorrent` | Torrent client |
 | ⬜ | **Printing** (`printing`) | 🟦 repo | `cups` `system-config-printer` | Printers (Settings > Network > Printers) |
-| ⬜ | **Ollama (local AI)** (`ollama`) | 🟦 repo | `ollama` | Run AI models on this PC (GPU build: `zere ai local`) |
 
-> Everything installs every row. Rows that overlap: `rbw` and the Bitwarden desktop app + CLI, and `spotify` with `spotify-player`. Use `--apps` to pick one of each.
+> A package never appears in two lists: what the base or the command line tools already install is left out of the app rows.
 
 ## Extras by option
 
@@ -183,12 +178,14 @@ Terminal tools, torrents, printing and local AI.
 | splash (default, `--no-splash` skips it) | plymouth | `install/splash.sh` | Boot animation |
 | Gemini CLI (if missing) | gemini-cli, or npm `@google/gemini-cli` | `install/install.sh` | `SUPER+A` opens it |
 | `--with-tailscale` | tailscale (+ enables tailscaled) | `install/install.sh` | Bar indicator and dropdown |
-| `--with-video-wallpaper` | mpv, ffmpeg, mpvpaper (AUR) | `install/packages-video.txt` | Video and GIF wallpapers |
+| `--with-video-wallpaper` | mpv, mpvpaper (AUR); videos play without sound | `install/packages-video.txt` | Video and GIF wallpapers |
 | `--with-steam` (or the Gaming block) | steam | `install/apps.txt` | Pacman asks which drivers to use |
-| `--profile laptop` | upower, power-profiles-daemon, brightnessctl | `install/packages-laptop.txt` | Battery and power profile |
+| `--profile laptop` | upower, power-profiles-daemon | `install/packages-laptop.txt` | Battery and power profile |
+| btrfs root (detected) | snapper, btrfs-assistant (+ snapper root config) | `install/packages-btrfs.txt` | Snapshots before `zere update` |
+| firewall (always) | ufw (enabled: nothing in, everything out, only if not active yet) | `install/packages.txt` | Open a port with `sudo ufw allow <port>` |
 
 ## Keys for `--apps`
 
 ```
-zen,bitwarden,bw,spotify,vscode,lazyvim,github-cli,docker,virtmanager,steam,heroic,mpv,obs,gimp,gpu-screen-recorder,cura,obsidian,libreoffice,zathura,vesktop,spotify-player,impala,bluetui,rbw,qbittorrent,printing,ollama
+zen,bitwarden,bw,spotify,vscode,lazyvim,github-cli,docker,virtmanager,steam,heroic,obs,gimp,gpu-screen-recorder,cura,obsidian,zathura,vesktop,impala,bluetui,qbittorrent,printing
 ```

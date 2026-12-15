@@ -14,9 +14,9 @@ spotify|daily|Spotify|aur|spotify|y|Music (SUPER+S). AUR package; if it fails on
 #
 # Programming
 vscode|programming|Visual Studio Code|aur|visual-studio-code-bin|y|Code editor, the Microsoft build (SUPER+C)
-lazyvim|programming|LazyVim (Neovim)|pacman|neovim ripgrep fd lazygit tree-sitter-cli nodejs npm gcc|y|Neovim with the LazyVim setup. The installer puts the official LazyVim starter in ~/.config/nvim only if that folder does not exist yet; the first `nvim` run downloads the plugins
+lazyvim|programming|LazyVim (Neovim)|pacman|neovim tree-sitter-cli nodejs npm gcc|y|Neovim with the LazyVim setup. The installer puts the official LazyVim starter in ~/.config/nvim only if that folder does not exist yet; the first `nvim` run downloads the plugins
 github-cli|programming|GitHub CLI|pacman|github-cli|n|gh command line
-docker|programming|Docker|pacman|docker docker-compose|n|Containers (you still need to enable the service)
+docker|programming|Docker|pacman|docker docker-compose lazydocker|n|Containers (you still need to enable the service)
 virtmanager|programming|Virtual machines (QEMU/KVM)|pacman|virt-manager qemu-desktop libvirt dnsmasq edk2-ovmf swtpm|n|virt-manager with QEMU/KVM, UEFI and TPM support (after installing: enable libvirtd and join the libvirt group, the installer prints the commands)
 #
 # Gaming
@@ -24,7 +24,6 @@ steam|gaming|Steam|pacman|steam|n|Games (SUPER+G; pacman asks you to pick driver
 heroic|gaming|Heroic Games Launcher|aur|heroic-games-launcher-bin|n|Epic, GOG and Amazon games on Linux
 #
 # Media and creative
-mpv|media|mpv|pacman|mpv|n|Minimal video player
 obs|media|OBS Studio|pacman|obs-studio|n|Streaming and recording
 gimp|media|GIMP|pacman|gimp|n|Image editor
 gpu-screen-recorder|media|GPU Screen Recorder|aur|gpu-screen-recorder|n|Low-overhead screen recording on NVIDIA/AMD
@@ -32,17 +31,13 @@ cura|media|UltiMaker Cura|aur|cura-bin|n|3D printing slicer (AUR cura-bin; there
 #
 # Productivity
 obsidian|productivity|Obsidian|pacman|obsidian|n|Notes
-libreoffice|productivity|LibreOffice|pacman|libreoffice-fresh|n|Office suite
 zathura|productivity|Zathura (PDF)|pacman|zathura zathura-pdf-mupdf|n|Minimal PDF viewer
 #
 # Social
 vesktop|social|Vesktop (Discord)|aur|vesktop-bin|n|Discord client with Wayland support and themes (Zere themes it with the wallpaper colors)
 #
 # Terminal and extras
-spotify-player|terminal|spotify-player (terminal)|aur|spotify-player|n|Spotify in the terminal (Premium)
 impala|terminal|impala (Wi-Fi terminal UI)|aur|impala|n|Manage Wi-Fi from the terminal
 bluetui|terminal|bluetui (Bluetooth terminal UI)|aur|bluetui|n|Manage Bluetooth from the terminal
-rbw|terminal|rbw (Bitwarden CLI)|aur|rbw|n|Bitwarden from the terminal, without the Electron app
 qbittorrent|terminal|qBittorrent|pacman|qbittorrent|n|Torrent client
 printing|terminal|Printing|pacman|cups system-config-printer|n|Printers (Settings > Network > Printers)
-ollama|terminal|Ollama (local AI)|pacman|ollama|n|Run AI models on this PC (GPU build: `zere ai local`)

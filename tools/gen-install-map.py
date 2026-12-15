@@ -21,9 +21,11 @@ EXTRAS = [
     ("splash (default, `--no-splash` skips it)", "plymouth", "install/splash.sh", "Boot animation"),
     ("Gemini CLI (if missing)", "gemini-cli, or npm `@google/gemini-cli`", "install/install.sh", "`SUPER+A` opens it"),
     ("`--with-tailscale`", "tailscale (+ enables tailscaled)", "install/install.sh", "Bar indicator and dropdown"),
-    ("`--with-video-wallpaper`", "mpv, ffmpeg, mpvpaper (AUR)", "install/packages-video.txt", "Video and GIF wallpapers"),
+    ("`--with-video-wallpaper`", "mpv, mpvpaper (AUR); videos play without sound", "install/packages-video.txt", "Video and GIF wallpapers"),
     ("`--with-steam` (or the Gaming block)", "steam", "install/apps.txt", "Pacman asks which drivers to use"),
-    ("`--profile laptop`", "upower, power-profiles-daemon, brightnessctl", "install/packages-laptop.txt", "Battery and power profile"),
+    ("`--profile laptop`", "upower, power-profiles-daemon", "install/packages-laptop.txt", "Battery and power profile"),
+    ("btrfs root (detected)", "snapper, btrfs-assistant (+ snapper root config)", "install/packages-btrfs.txt", "Snapshots before `zere update`"),
+    ("firewall (always)", "ufw (enabled: nothing in, everything out, only if not active yet)", "install/packages.txt", "Open a port with `sudo ufw allow <port>`"),
 ]
 
 
@@ -158,7 +160,7 @@ def build():
       "`Ctrl+R` is `atuin`, `lg` opens `lazygit`, `y` opens `yazi`...)\n")
     w(" ".join("`%s`" % p for p in cli) + "\n")
     w("Also set up, not packages: the `zere` command, links in `~/.config/hypr` and `~/.config/quickshell/zere`, "
-      "the terminal banner (CPU, GPU, RAM, disk, IP), the `fuck` alias and the CLI aliases in fish, git and lazygit using `delta`, the wallpapers, and the system copy in `/usr/share/zere`.\n")
+      "the terminal banner (CPU, GPU, RAM, disk, IP), the CLI aliases in fish, git and lazygit using `delta`, the wallpapers, and the system copy in `/usr/share/zere`.\n")
 
     w("## Apps\n")
     w("✅ = installed with `--yes` (recommended)  ·  ⬜ = only if you choose it  ·  🟦 repo  ·  🟧 AUR  ·  🟪 flatpak\n")
@@ -172,8 +174,7 @@ def build():
             pk = " ".join("`%s`" % p for p in a["pkgs"].split())
             w("| %s | **%s** (`%s`) | %s | %s | %s |" % (mark, a["label"], a["key"], SOURCE_BADGE.get(a["src"], a["src"]), pk, a["desc"].replace("|", "/")))
         w("")
-    w("> Everything installs every row. Rows that overlap: `rbw` and the Bitwarden desktop app + CLI, "
-      "and `spotify` with `spotify-player`. Use `--apps` to pick one of each.\n")
+    w("> A package never appears in two lists: what the base or the command line tools already install is left out of the app rows.\n")
 
     w("## Extras by option\n")
     w("| Option | Installs | Defined in | Notes |")

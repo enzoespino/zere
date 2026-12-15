@@ -42,7 +42,7 @@ def read_list(path):
 def collect(root=ROOT):
     """{package: (source, where)} with source "pacman" or "aur"."""
     pk = {}
-    for name in ("packages.txt", "packages-laptop.txt", "packages-video.txt", "packages-cli.txt"):
+    for name in ("packages.txt", "packages-laptop.txt", "packages-video.txt", "packages-cli.txt", "packages-btrfs.txt"):
         for p in read_list(os.path.join(root, "install", name)):
             pk.setdefault(p, ("pacman", name))
     for row in read_list(os.path.join(root, "install", "apps.txt")):
