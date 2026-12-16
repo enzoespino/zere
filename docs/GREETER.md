@@ -101,3 +101,16 @@ Run `zere sync-system` after updating the repo so new users get the latest versi
 `uwsm start` and the newest Hyprland crash report (`~/.cache/hyprland/hyprlandCrashReport*.txt`). `zere status` prints the last
 five. A crash report next to a return to the login screen means Hyprland crashed (on NVIDIA, check suspend/resume first);
 `exit=0` and no report means the session was closed on purpose (logout, `hyprctl dispatch exit`).
+
+## Fast login (`zere greeter fast on`)
+
+Instead of the greetd login screen, greetd starts your session by itself at boot and the desktop loads **already locked**. The Zere lock screen is the login: you type the password there and the content fades into a desktop that is already running, so there is no black gap after the password. Undo with `zere greeter fast off`; the normal greeter is still used after a logout.
+
+How it behaves, and the security trade-off:
+
+- The lock is Wayland's `ext-session-lock`, enforced by Hyprland: if the shell dies while locked, the screen stays locked.
+- **Before the shell locks** (the first seconds after boot) Hyprland is running and its shortcuts work. If the shell has not locked after 30 s, `zere-session` ends the session and greetd shows the normal login (fail closed).
+- After the password, the lock stays up until the wallpaper of every screen is drawn (at most 4 s), then unlocks.
+- `~/.local/state/zere/login-timeline.log` records session start, lock, password accepted and unlock, to see where the seconds go.
+- Without an encrypted disk this is only convenience: anyone with the PC in hand can read the disk. With LUKS the disk password is the real login (see `docs/ENCRYPTION.md`).
+- Run `zere greeter on` once after updating so `/usr/local/bin/zere-session` gets the watchdog.

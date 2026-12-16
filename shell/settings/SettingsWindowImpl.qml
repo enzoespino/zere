@@ -943,30 +943,6 @@ FloatingWindow {
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
                     width: 170
-                    text: "Bar style"
-                    font.family: Theme.fontFamily
-                    font.pixelSize: Theme.fontNormal
-                    color: Theme.fg
-                }
-                Repeater {
-                    model: [["transparent", "Transparent"], ["notch", "Notch"]]
-                    Chip {
-                        required property var modelData
-                        anchors.verticalCenter: parent.verticalCenter
-                        label: modelData[1]
-                        active: ShellState.barStyle === modelData[0]
-                        onClicked: ShellState.setBarStyle(modelData[0])
-                    }
-                }
-            }
-
-            Row {
-                spacing: Theme.spaceMd
-                height: 44
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 170
                     text: "Weather in the bar"
                     font.family: Theme.fontFamily
                     font.pixelSize: Theme.fontNormal

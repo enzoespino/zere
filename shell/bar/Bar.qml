@@ -1,7 +1,5 @@
-// Floating bar. Style "transparent": no background, it reads as a strip over the
-// wallpaper and the text color adapts to the image (see Theme.barText).
-// Style "notch": three dark rounded islands (left, center, right) hanging from the
-// top edge, with light text. Chosen in Settings > Bar.
+// Floating bar: no background, it reads as a strip over the wallpaper and the
+// text color adapts to the image (see Theme.barText).
 //   left:   workspaces + Spotify mini controller
 //   center: [active extras] clock (calendar) [weather, updates, next event].
 //           The extras (do not disturb, caffeine, night light, recording) hug
@@ -19,9 +17,6 @@ import "../services"
 
 PanelWindow {
     id: panel
-
-    readonly property bool notch: ShellState.barStyle === "notch"
-    readonly property real padX: Theme.spaceMd
 
     // "Top" layer: SUPER+F ("maximized") keeps the bar visible; real fullscreen (SUPER+SHIFT+F, games)
     // is drawn above this layer on purpose, so it hides the bar and gets the full frame rate.
@@ -44,24 +39,11 @@ PanelWindow {
     Item {
         anchors.fill: parent
 
-        Island {
-            shown: panel.notch
-            x: workspaces.x - panel.padX
-            width: workspaces.width + 2 * panel.padX
-        }
-
-        Island {
-            shown: panel.notch
-            x: rightRow.x - panel.padX
-            width: rightRow.width + 2 * panel.padX
-        }
-
         // --- Left -------------------------------------------------------
 
         Workspaces {
             id: workspaces
             anchors.left: parent.left
-            anchors.leftMargin: panel.notch ? panel.padX : 0
             anchors.verticalCenter: parent.verticalCenter
             screen: panel.screen
         }
@@ -90,14 +72,6 @@ PanelWindow {
 
             HoverHandler {
                 id: centerHover
-            }
-
-            Island {
-                shown: panel.notch
-                readonly property real leftEdge: Math.min(extras.x, clockItem.x)
-                readonly property real rightEdge: rightExtras.width > 0 ? Math.max(rightExtras.x + rightExtras.width, clockItem.x + clockItem.width) : clockItem.x + clockItem.width
-                x: leftEdge - panel.padX
-                width: rightEdge - leftEdge + 2 * panel.padX
             }
 
             Row {
@@ -207,7 +181,6 @@ PanelWindow {
         Row {
             id: rightRow
             anchors.right: parent.right
-            anchors.rightMargin: panel.notch ? panel.padX : 0
             anchors.verticalCenter: parent.verticalCenter
             spacing: Theme.spaceXs
 

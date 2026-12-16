@@ -17,7 +17,6 @@ Singleton {
 
     readonly property string style: ShellState.style
     readonly property bool isLight: style === "frostedLight" || style === "paperLight"
-    readonly property bool isDark: !isLight
     readonly property string mode: isLight ? "light" : "dark"
     readonly property bool paper: style === "paper" || style === "paperLight"
     readonly property bool glass: !paper
@@ -57,7 +56,6 @@ Singleton {
     // primary = the bright "ink" (active icons, lines, slider, switch). Text on
     // an ink-filled badge uses primaryText.
     readonly property color primary: accentInk
-    readonly property color primaryHover: accHi
     readonly property color primaryText: base
 
     // Material: panel fill / border / selection.
@@ -65,7 +63,6 @@ Singleton {
     readonly property real panelAlpha: num("panelAlpha", 1.0)
     readonly property color panelBackground: Qt.alpha(panelFill, panelAlpha)
     readonly property color panelBorder: Qt.alpha(pick("panelBorderColor", "#37383a"), num("panelBorderAlpha", 1.0))
-    readonly property color barBackground: panelBackground
     readonly property color barBorder: panelBorder
     readonly property color selectFill: Qt.alpha(pick("selectFill", "#1d355b"), num("selectFillAlpha", 1.0))
     readonly property color selectBorder: Qt.alpha(pick("selectBorder", "#4a71b1"), num("selectBorderAlpha", 1.0))
@@ -76,13 +73,10 @@ Singleton {
 
     // Transparent bar (no background): text follows the wallpaper luminance
     // under it so it stays readable on any image.
-    readonly property bool barTextDark: ShellState.barStyle === "notch" ? false : ShellState.barTextMode === "dark" ? true : (ShellState.barTextMode === "light" ? false : ShellState.barLuma > 0.55)
+    readonly property bool barTextDark: ShellState.barTextMode === "dark" ? true : (ShellState.barTextMode === "light" ? false : ShellState.barLuma > 0.55)
     readonly property color barText: barTextDark ? "#1d1b20" : "#fdfbff"
     readonly property color barTextOutline: Qt.alpha(barTextDark ? "#ffffff" : "#000000", 0.35)
 
-    // Notch bar style: dark rounded islands (the text on them is always light).
-    readonly property color notchBackground: Qt.alpha("#1a1a1d", 0.96)
-    readonly property int notchRadius: 14
     readonly property int barHeight: 28
     readonly property int barMarginTop: 0
     readonly property int barMarginSide: 12
@@ -153,7 +147,6 @@ Singleton {
     readonly property int animFast: 120
     readonly property int animMedium: 250
     readonly property int animSlow: 400
-    readonly property int easeOut: Easing.OutCubic
 
     // --- theme.json (zere-theme) ----------------------------------------------
 

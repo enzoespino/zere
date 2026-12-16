@@ -32,8 +32,6 @@ Singleton {
     // Per-screen overrides: { "DP-1": "/path/img.jpg", ... }
     property var wallpapers: ({})
     property bool dnd: false
-    // "transparent" (no background) or "notch" (dark rounded islands hanging from the top edge).
-    property string barStyle: "transparent"
     // Bar widgets right of the clock (Settings > Appearance).
     property bool showWeather: true
     // Material: frostedLight | frosted | frostedDeep | paperLight | paper.
@@ -647,7 +645,6 @@ Singleton {
             wallpapers = map;
         }
         dnd = data.dnd === true;
-        barStyle = data.bar_style === "notch" ? "notch" : "transparent";
         showWeather = data.show_weather !== false;
         style = styleNames.indexOf(data.style === "frosted" ? "glass" : data.style) >= 0 ? (data.style === "frosted" ? "glass" : data.style) : (profile === "vm" ? "paper" : "glass");
         accentNone = data.accent_none === true;
@@ -683,7 +680,6 @@ Singleton {
             wallpaper: keptWallpaper !== "" ? keptWallpaper : wallpaper,
             wallpapers: wallpapers,
             dnd: dnd,
-            bar_style: barStyle,
             show_weather: showWeather,
             style: style,
             show_activity: showActivity,
@@ -859,11 +855,6 @@ Singleton {
 
     function setShowMedia(v) {
         showMedia = v;
-        save();
-    }
-
-    function setBarStyle(v) {
-        barStyle = v === "notch" ? "notch" : "transparent";
         save();
     }
 
