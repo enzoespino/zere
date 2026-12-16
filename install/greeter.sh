@@ -169,7 +169,15 @@ case "${1:-status}" in
 # Blank the console (black on black, no cursor) so nothing shows between the greeter and Hyprland.
 { printf "\033[2J\033[H\033[?25l"; setterm -foreground black -background black -cursor off; } 2>/dev/null
 # `--lock` (fast login): the desktop starts locked, see `zere greeter fast`.
-[ "$1" = "--lock" ] && : > "${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/zere-lock-on-start"
+rt="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+{ d="${XDG_STATE_HOME:-$HOME/.local/state}/zere"; mkdir -p "$d"; printf "%s session start\n" "$(date +%T.%3N)" >> "$d/login-timeline.log"; } 2>/dev/null
+if [ "$1" = "--lock" ]; then
+  rm -f "$rt/zere-locked"
+  : > "$rt/zere-lock-on-start"
+  # Fail closed: if the shell has not locked the screen after 30 s (crashed, stuck), end this session so greetd
+  # shows the normal login instead of leaving an unlocked desktop.
+  [ -n "${XDG_SESSION_ID:-}" ] && { ( sleep 30; [ -e "$rt/zere-locked" ] || loginctl terminate-session "$XDG_SESSION_ID" ) >/dev/null 2>&1 & }
+fi
 [ -x /usr/share/zere/install/init-user.sh ] && /usr/share/zere/install/init-user.sh >/dev/null 2>&1
 uwsm start hyprland.desktop >/dev/null 2>&1
 rc=$?

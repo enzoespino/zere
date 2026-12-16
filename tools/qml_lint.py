@@ -125,6 +125,11 @@ for f in sorted(files):
         if m and "." not in m.group(1) and m.group(1) not in BUILTIN and m.group(1) not in local_types:
             err(f, n, "unknown type '%s' (typo, missing file or missing from BUILTIN in tools/qml_lint.py)" % m.group(1))
     for n, line in enumerate(lines, 1):
+        # A double quote inside a double-quoted message ends the string early and the whole shell fails to load
+        # ("Expected token `)'"): console.*(...) and dbg(...) messages must not contain a bare ".
+        if re.search(r'(?:console\.\w+|\bdbg)\(\s*"(?:[^"\\]|\\.)*"\s*[A-Za-z_]', line):
+            err(f, n, "unescaped double quote inside a double-quoted log message")
+    for n, line in enumerate(lines, 1):
         m = re.match(r'\s*import\s+"([^"]+)"', line)
         if m and not os.path.exists(os.path.normpath(os.path.join(os.path.dirname(f), m.group(1)))):
             err(f, n, "import \"%s\" does not exist" % m.group(1))

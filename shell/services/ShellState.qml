@@ -150,6 +150,26 @@ Singleton {
 
     // Requests between modules
     signal lockRequested
+
+    // Wallpaper windows that have drawn their picture, by screen name (set by Wallpaper.qml). `desktopDrawn` is true
+    // once every screen has one: the lock screen waits for it after the password so unlocking never uncovers a
+    // desktop that has not been painted yet (that would show as a black screen).
+    property var wallDrawn: ({})
+    function setWallDrawn(name, ok) {
+        if (wallDrawn[name] === ok)
+            return;
+        const m = Object.assign({}, wallDrawn);
+        m[name] = ok;
+        wallDrawn = m;
+    }
+    readonly property bool desktopDrawn: {
+        const s = Quickshell.screens;
+        for (let i = 0; i < s.length; i++) {
+            if (!wallDrawn[s[i].name])
+                return false;
+        }
+        return true;
+    }
     signal wallpaperPickerRequested
     // theme.json was just regenerated: the Theme singleton re-reads it at once.
     // Opens the Settings window (direct, no IPC/CLI involved).
@@ -512,7 +532,7 @@ Singleton {
         id: videoPlayer
         onExited: (code, status) => {
             if (root.videoActive && Date.now() - root.videoStartedAt < 3000) {
-                console.warn("zere: mpvpaper exited right away (is it installed? it comes with the "Video and GIF wallpapers" app of the installer); showing a still frame");
+                console.warn("zere: mpvpaper exited right away (is it installed? it comes with the Video and GIF wallpapers app of the installer); showing a still frame");
                 root.videoFailed = true;
             }
         }

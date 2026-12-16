@@ -46,10 +46,18 @@ Scope {
         }
     }
 
+    // Login timeline (~/.local/state/zere/login-timeline.log, last 200 lines): where the seconds go around login.
+    function trace(msg) {
+        Quickshell.execDetached(["sh", "-c", "d=\"${XDG_STATE_HOME:-$HOME/.local/state}/zere\"; mkdir -p \"$d\"; f=\"$d/login-timeline.log\"; printf \"%s %s\\n\" \"$(date +%T.%3N)\" \"$1\" >> \"$f\"; tail -n 200 \"$f\" > \"$f.tmp\" && mv \"$f.tmp\" \"$f\"", "sh", msg]);
+    }
+
     function lockNow() {
         menuOpen = false;
         errorText = "";
+        trace("lock requested");
         sessionLock.locked = true;
+        // Tells the fast-login watchdog (zere-session) that the desktop is locked.
+        Quickshell.execDetached(["sh", "-c", ": > \"${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/zere-locked\""]);
         refreshSessions();
     }
 
@@ -199,12 +207,29 @@ Scope {
         onTriggered: root.refreshSessions()
     }
 
+    // After the password the lock content fades out (200 ms), then the session unlocks as soon as the desktop
+    // wallpaper has been drawn on every screen (at most 4 s), so the lock screen stays up instead of a black gap.
+    property int drawWaited: 0
     Timer {
         id: unlockTimer
         interval: 200
         onTriggered: {
-            sessionLock.locked = false;
-            root.unlocking = false;
+            root.drawWaited = 0;
+            drawWait.start();
+        }
+    }
+    Timer {
+        id: drawWait
+        interval: 100
+        repeat: true
+        onTriggered: {
+            root.drawWaited += 100;
+            if (ShellState.desktopDrawn || root.drawWaited >= 4000) {
+                stop();
+                root.trace("unlock (desktop drawn=" + ShellState.desktopDrawn + ", waited " + root.drawWaited + " ms)");
+                sessionLock.locked = false;
+                root.unlocking = false;
+            }
         }
     }
 
@@ -221,6 +246,7 @@ Scope {
             root.pending = "";
             if (result === PamResult.Success) {
                 root.errorText = "";
+                root.trace("password accepted");
                 root.unlocking = true;
                 unlockTimer.start();
             } else if (result === PamResult.MaxTries) {

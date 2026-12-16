@@ -27,6 +27,11 @@ Variants {
         color: Theme.surface
         visible: !ShellState.isVideoFor(modelData.name) || ShellState.videoFailed
 
+        // Painted: the picture is loaded, or there is nothing to load (gradient) or mpvpaper owns the background.
+        readonly property bool drawn: !win.visible || win.wanted === "" || back.status === Image.Ready
+        onDrawnChanged: ShellState.setWallDrawn(modelData.name, drawn)
+        Component.onCompleted: ShellState.setWallDrawn(modelData.name, drawn)
+
         WlrLayershell.layer: WlrLayer.Background
         WlrLayershell.namespace: "zere-wallpaper"
 
