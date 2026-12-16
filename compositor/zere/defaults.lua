@@ -75,6 +75,9 @@ return {
   wallpaper_dir = home .. "/Pictures/Wallpapers",
   screenshot_dir = home .. "/Pictures/Screenshots",
   icon_theme = "Papirus-Dark",
+  -- Mouse cursor: Bibata Modern Classic (dark). Theme name as in /usr/share/icons, size in pixels.
+  cursor_theme = "Bibata-Modern-Classic",
+  cursor_size = 24,
 
   -- Weather widget in the bar (wttr.in). Empty = detect by IP.
   -- Examples: "Madrid", "40.4,-3.7".

@@ -90,6 +90,10 @@ pie showData title Apps by source (24 in total)
 
 `paru` `eza` `bat` `zoxide` `fd` `ripgrep` `dust` `duf` `procs` `btop` `tealdeer` `git-delta` `sd` `xh` `yazi` `television` `fzf` `atuin` `lazygit` `fastfetch` `jq` `go-yq` `mise`
 
+**Mouse cursor** (AUR, needs `paru` or `yay`; the dark Bibata Modern Classic)
+
+`bibata-cursor-theme-bin`
+
 Also set up, not packages: the `zere` command, links in `~/.config/hypr` and `~/.config/quickshell/zere`, the terminal banner (CPU, GPU, RAM, disk, IP), the CLI aliases in fish, git and lazygit using `delta`, the wallpapers, and the system copy in `/usr/share/zere`.
 
 ## Apps

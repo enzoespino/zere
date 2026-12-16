@@ -43,6 +43,8 @@ def collect(root=ROOT):
     for name in ("packages.txt", "packages-laptop.txt", "packages-cli.txt", "packages-btrfs.txt"):
         for p in read_list(os.path.join(root, "install", name)):
             pk.setdefault(p, ("pacman", name))
+    for p in read_list(os.path.join(root, "install", "packages-aur-base.txt")):
+        pk.setdefault(p, ("aur", "packages-aur-base.txt"))
     for row in read_list(os.path.join(root, "install", "apps.txt")):
         f = row.split("|")
         if len(f) < 7:

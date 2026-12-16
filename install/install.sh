@@ -132,6 +132,23 @@ else
   if command -v tldr >/dev/null 2>&1; then tldr --update >/dev/null 2>&1 || warn "tldr --update failed (offline?); run it later."; fi
 fi
 
+# 2-aur. Base packages that only exist in the AUR (install/packages-aur-base.txt): the mouse cursor.
+say "Installing the mouse cursor (AUR)"
+mapfile -t AUR_BASE < <(list "$REPO/install/packages-aur-base.txt")
+if (( DRY )); then
+  echo "[dry-run] paru/yay -S --needed ${AUR_BASE[*]}"
+else
+  aur_h=""
+  if command -v paru >/dev/null 2>&1; then aur_h=paru; elif command -v yay >/dev/null 2>&1; then aur_h=yay; fi
+  if [[ -z "$aur_h" ]]; then
+    warn "No AUR helper (paru/yay): install ${AUR_BASE[*]} yourself for the Bibata cursor."
+  else
+    for p in "${AUR_BASE[@]}"; do
+      "$aur_h" -S --needed --noconfirm "$p" || warn "Could not install $p from the AUR; the cursor stays as it was. Try: $aur_h -S $p"
+    done
+  fi
+fi
+
 # 2a. AI: SUPER+A opens a terminal running the Gemini CLI (the command can be
 # changed in Settings > General). Packaged in the repos when available, else npm.
 if ! command -v gemini >/dev/null 2>&1; then

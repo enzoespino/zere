@@ -23,6 +23,7 @@ login and by the installer) writes:
 - **GTK 3/4** (libadwaita): a managed block in `~/.config/gtk-{3,4}.0/gtk.css`
 - **Qt 6 / KDE (Dolphin)**: a KDE color scheme `~/.local/share/color-schemes/Zere-<material>.colors` and the matching keys in `~/.config/kdeglobals` (`[UiSettings] ColorScheme`, Breeze widget style, Zere icons). Apps read it through `plasma-integration` (`QT_QPA_PLATFORMTHEME=kde`); a translucent window comes from a Hyprland rule. Restart Dolphin to see a new theme.
   (accent and gray surfaces; works best with `adw-gtk-theme`, set as dark);
+- **Cursor**: Bibata Modern Classic (the dark one; Modern Ice is the white one), installed from the AUR (`bibata-cursor-theme-bin`). Hyprland gets it through `XCURSOR_THEME` / `HYPRCURSOR_THEME` and `hyprctl setcursor`; GTK through gsettings. Change it with `cursor_theme` and `cursor_size` in `~/.config/zere/config.lua`.
 - **Folders**: a user icon theme `Zere` (Papirus-Dark with the folder color closest to
   the accent hue);
 - **Vesktop / Vencord**: `themes/zere.theme.css` (enable it once in the client's Themes tab).

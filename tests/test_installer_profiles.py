@@ -37,6 +37,15 @@ class InstallerProfiles(unittest.TestCase):
                 self.assertEqual(r.returncode, 0, r.stdout[-800:] + r.stderr[-800:])
                 self.assertEqual(left, [], "a dry run wrote into HOME")
 
+    def test_dark_bibata_cursor_is_installed_and_set(self):
+        r, _ = self.go("--profile", "desktop")
+        self.assertIn("bibata-cursor-theme-bin", r.stdout)
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "compositor", "zere", "defaults.lua"), encoding="utf-8") as fh:
+            self.assertIn('cursor_theme = "Bibata-Modern-Classic"', fh.read())
+        with open(os.path.join(root, "compositor", "zere", "env.lua"), encoding="utf-8") as fh:
+            self.assertIn("XCURSOR_THEME", fh.read())
+
     def test_profile_specific_packages(self):
         out = {p: self.go("--profile", p)[0].stdout for p in ("desktop", "laptop", "vm")}
         self.assertIn("upower", out["laptop"])

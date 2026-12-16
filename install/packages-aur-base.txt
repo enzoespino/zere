@@ -1,0 +1,3 @@
+# Zere base packages that only exist in the AUR: installed with paru or yay (one by one; a failure only warns).
+# Mouse cursor: Bibata Modern Classic (the dark one; Modern Ice is the white one).
+bibata-cursor-theme-bin

@@ -67,8 +67,13 @@ function M.setup(cfg)
   hl.env("QT_QPA_PLATFORMTHEME", "kde")
   -- Dolphin's "Open with" needs the application menu outside Plasma (archlinux-xdg-menu).
   hl.env("XDG_MENU_PREFIX", "arch-")
-  hl.env("XCURSOR_SIZE", "24")
-  hl.env("HYPRCURSOR_SIZE", "24")
+  local cursor_size = tostring(cfg.cursor_size or 24)
+  hl.env("XCURSOR_SIZE", cursor_size)
+  hl.env("HYPRCURSOR_SIZE", cursor_size)
+  if cfg.cursor_theme and cfg.cursor_theme ~= "" then
+    hl.env("XCURSOR_THEME", cfg.cursor_theme)
+    hl.env("HYPRCURSOR_THEME", cfg.cursor_theme)
+  end
 
   -- Minimal bridge to the shell: Quickshell reads these variables.
   hl.env("ZERE_WALLPAPER_DIR", cfg.wallpaper_dir)

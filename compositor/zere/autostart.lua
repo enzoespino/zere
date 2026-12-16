@@ -10,6 +10,11 @@ function M.setup(cfg)
       hl.exec_cmd("sh -c 'PATH=\"$HOME/.local/bin:$PATH\" exec quickshell -c zere'")
     end
 
+    -- The compositor's own cursor (the env variables only reach the apps it starts).
+    if cfg.cursor_theme and cfg.cursor_theme ~= "" then
+      hl.exec_cmd("hyprctl setcursor " .. cfg.cursor_theme .. " " .. tostring(cfg.cursor_size or 24))
+    end
+
     -- Palette/theme files for the apps (Ghostty, GTK, Vesktop...) before they start.
     hl.exec_cmd("sh -c 'command -v zere-theme >/dev/null && zere-theme apply'")
     hl.exec_cmd("dbus-update-activation-environment --systemd WAYLAND_DISPLAY XDG_CURRENT_DESKTOP QT_QPA_PLATFORMTHEME XDG_MENU_PREFIX")

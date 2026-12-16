@@ -4,6 +4,7 @@ Zere: Hyprland (Lua) + Quickshell on CachyOS. Newest first.
 
 ## 1.0.0: first stable release
 The 0.15.1 feature set, declared stable after a last review. Changes made in the review:
+- **Mouse cursor: Bibata Modern Classic** (dark), from the AUR (`bibata-cursor-theme-bin`, new `install/packages-aur-base.txt`). Set for Hyprland, Xwayland and GTK apps; `cursor_theme` and `cursor_size` in `~/.config/zere/config.lua` change it. Icons stay on Papirus (folder color follows the accent). Kora was checked and left out: it only has two fixed folder colors.
 - **Fix: the shell did not load** ("Config reload failed ... ShellState.qml: Expected token `)'"). A log message in `ShellState.qml` had double quotes inside a double-quoted string (added when the video wallpaper app was renamed). Fixed, and `tools/qml_lint.py` now flags that mistake in `console.*` and `dbg()` messages.
 - **Unlocking no longer shows a black gap** (fast login): after the password the lock screen stays up, content faded, until the desktop wallpaper has been drawn on every screen (at most 4 s), and only then unlocks. The cause of the black screen was not measured on real hardware, so this is also logged: `~/.local/state/zere/login-timeline.log` records session start, lock, password accepted and unlock (with how long it waited).
 - **Fast login fails closed:** `zere-session --lock` starts a 30 s watchdog; if the shell has not locked the screen by then, the session is ended and greetd shows the normal login. Run `zere greeter on` once to update `/usr/local/bin/zere-session`.

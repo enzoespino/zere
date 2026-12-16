@@ -156,6 +156,9 @@ def build():
     w("**Modern command line tools** (wired into fish: `ls` is `eza`, `cat` is `bat`, `cd` is `zoxide`, "
       "`Ctrl+R` is `atuin`, `lg` opens `lazygit`, `y` opens `yazi`...)\n")
     w(" ".join("`%s`" % p for p in cli) + "\n")
+    aur_base = [p for _, pk in read_groups(ROOT / "install" / "packages-aur-base.txt") for p in pk]
+    w("**Mouse cursor** (AUR, needs `paru` or `yay`; the dark Bibata Modern Classic)\n")
+    w(" ".join("`%s`" % p for p in aur_base) + "\n")
     w("Also set up, not packages: the `zere` command, links in `~/.config/hypr` and `~/.config/quickshell/zere`, "
       "the terminal banner (CPU, GPU, RAM, disk, IP), the CLI aliases in fish, git and lazygit using `delta`, the wallpapers, and the system copy in `/usr/share/zere`.\n")
 

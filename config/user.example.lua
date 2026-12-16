@@ -9,6 +9,7 @@ return {
 
   -- wallpaper_dir = os.getenv("HOME") .. "/Pictures/Wallpapers",
   -- icon_theme = "Papirus-Dark",
+  -- cursor_theme = "Bibata-Modern-Classic", cursor_size = 24,
   -- weather_location = "Madrid", -- bar weather (empty = detect by IP)
 
   -- max_windows_per_workspace = 4, -- 0 = no limit; extra windows go to the next workspace

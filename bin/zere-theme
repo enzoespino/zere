@@ -468,6 +468,15 @@ def folder_icons(t):
     return color
 
 
+def cursor_theme():
+    """The cursor theme chosen in the Zere config (XCURSOR_THEME), only when it is installed."""
+    name = os.environ.get("XCURSOR_THEME", "") or "Bibata-Modern-Classic"
+    for base in ("/usr/share/icons", os.path.join(DATA, "icons"), os.path.expanduser("~/.icons")):
+        if os.path.isdir(os.path.join(base, name, "cursors")):
+            return name
+    return ""
+
+
 def gsettings(folder_theme, mode="dark"):
     def setg(key, val):
         subprocess.run(["gsettings", "set", "org.gnome.desktop.interface", key, val], stderr=subprocess.DEVNULL, check=False)
@@ -478,6 +487,10 @@ def gsettings(folder_theme, mode="dark"):
         setg("gtk-theme", name)
     if folder_theme:
         setg("icon-theme", "Zere")
+    cur = cursor_theme()
+    if cur:
+        setg("cursor-theme", cur)
+        setg("cursor-size", os.environ.get("XCURSOR_SIZE", "24"))
 
 
 def discord(t):
