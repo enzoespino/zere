@@ -458,7 +458,7 @@ case ":$PATH:" in
   *) warn "~/.local/bin is not in your PATH; add it to use the 'zere' command." ;;
 esac
 
-# Remember where the repo is and the profile (used by 'zere update')
+# Remember where the repo is and the profile (used by 'zere upgrade')
 run mkdir -p "$HOME/.config/zere"
 if (( DRY )); then
   echo "[dry-run] write $HOME/.config/zere/install.env (REPO=$REPO PROFILE=$PROFILE)"

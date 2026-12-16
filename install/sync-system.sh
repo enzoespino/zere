@@ -7,7 +7,7 @@
 # /etc/zere/profile. Other users get their own links to that copy the first time
 # they log in (install/init-user.sh, run by the greeter), so every account starts
 # with the same Zere setup and then keeps its own settings in its own home.
-# Run it again after updating the repo (install.sh and `zere update` do it for you).
+# Run it again after updating the repo (install.sh and `zere upgrade` do it for you).
 set -euo pipefail
 
 REPO="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"

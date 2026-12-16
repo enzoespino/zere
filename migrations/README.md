@@ -1,7 +1,7 @@
 # Migrations
 
 A migration is a small script that fixes something in **your saved configuration** when a new Zere version
-changes how it is stored (a setting renamed, a file moved). It runs once, after `zere update`, and never again.
+changes how it is stored (a setting renamed, a file moved). It runs once, after `zere upgrade`, and never again.
 
 - Name: `NNNN-short-description.sh` (numbers in order, e.g. `0001-rename-bar-option.sh`). Files starting with `_` are ignored.
 - Run by `zere migrate`; `zere migrate status` lists done and pending. Done ones are recorded in

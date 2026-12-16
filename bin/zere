@@ -2,16 +2,15 @@
 # Zere · command line helper.
 #
 # Usage: zere <command>
-#   update [--check|--system|--set-remote URL]  update everything: Zere (from GitHub) and then the whole system; --system = only Zere itself
+#   update     update the system and your apps: repos + AUR + flatpak (snapper snapshots through its pacman hooks)
+#   upgrade [--check|--set-remote URL]  update Zere itself from GitHub (pull, reinstall with your profile, migrations)
 #   style paper|paperLight|glass|frostedDeep|frostedLight   switch the visual style
 #   theme [apply|show]           regenerate / print the palette (accent from the wallpaper)
 #   diag       when a shortcut stops working: instances, IPC, binds, reloads
-#   doctor     check versions, binaries and links; show the latest errors
+#   status     check versions, binaries and links; show the latest errors
 #   reload     reload the compositor config and restart the shell
 #   logs       follow the shell log and show the compositor error log
 #   monitors   list monitors and print a `monitors = {...}` snippet for config.lua
-#   upgrade    full system upgrade (repos + AUR + flatpak; snapper snapshots via pacman hooks)
-#   updates-count  print `repo=N aur=M` pending updates (for the bar; never fails)
 #   autostart on|off|status  start Hyprland automatically after logging in on tty1
 #   greeter on|off|status|wallpaper|fast on|off  Zere login screen (greetd) on/off, or refresh its wallpaper
 #   splash on|off|status|test|hold N|retain on|off|doctor  boot splash (Plymouth, the Zere eye); edits initramfs, run it yourself
@@ -19,8 +18,8 @@
 #   stats [--light]  system snapshot as JSON (used by the Activity dropdown)
 #   ai [args]      run the AI command (default: gemini CLI); also SUPER+A
 #   quiet-boot status|apply|revert  hide console text between splash, login and session (edits the bootloader only when asked)
-#   migrate [status]  apply pending config migrations (done by update); status lists them
-#   sync-system  refresh /usr/share/zere, the copy other users start from (done by install and update)
+#   migrate [status]  apply pending config migrations (done by upgrade); status lists them
+#   sync-system  refresh /usr/share/zere, the copy other users start from (done by install and upgrade)
 #   version    show the Zere and component versions
 set -uo pipefail
 
@@ -67,24 +66,21 @@ remote_status() {
 update_explain() {
   case "$1" in
     2) bad "$REPO is not a git checkout (installed from a tarball?)."
-       echo "   Put the project on GitHub, then run once:  zere update --set-remote https://github.com/<you>/<repo>.git" ;;
-    3) bad "No remote configured. Run:  zere update --set-remote https://github.com/<you>/<repo>.git" ;;
+       echo "   Put the project on GitHub, then run once:  zere upgrade --set-remote https://github.com/<you>/<repo>.git" ;;
+    3) bad "No remote configured. Run:  zere upgrade --set-remote https://github.com/<you>/<repo>.git" ;;
     4) bad "Could not reach the remote (network, or the repository is private and not authenticated)." ;;
   esac
 }
 
-# zere update [--check] [--system] [--set-remote URL]
-#   (no flags)    update everything: pull the new Zere and reinstall with your profile, then the full
-#                 system upgrade (zere upgrade: pacman, AUR, flatpak)
-#   --system      only Zere itself: pull, reinstall, migrate; no package upgrade
+# zere upgrade [--check] [--set-remote URL]  (Zere itself; the system and apps are `zere update`)
+#   (no flags)    pull the new Zere, reinstall with your profile and run the migrations
 #   --check       only say whether a new Zere exists (exit 0 up to date, 10 update available)
 #   --set-remote  turn a tarball install into a git checkout of that remote; files stay as they are
-cmd_update() {
-  local check=0 zere_only=0 url=""
+cmd_zere_upgrade() {
+  local check=0 url=""
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --check) check=1 ;;
-      --system) zere_only=1 ;;
       --set-remote) shift; url="${1:-}"; [[ -n $url ]] || { bad "--set-remote needs a URL"; exit 2; } ;;
       *) bad "unknown option: $1"; exit 2 ;;
     esac
@@ -100,7 +96,7 @@ cmd_update() {
     # Point history at the remote without touching the files; local differences show up as modified.
     git -C "$REPO" checkout -q -B "$br" "origin/$br" --no-track 2>/dev/null || git -C "$REPO" reset -q --mixed "origin/$br"
     git -C "$REPO" branch -q --set-upstream-to="origin/$br" "$br" 2>/dev/null || true
-    ok "Linked to $url ($br). Run 'zere update --check'."
+    ok "Linked to $url ($br). Run 'zere upgrade --check'."
     return 0
   fi
   remote_status || { update_explain $?; exit 1; }
@@ -119,7 +115,7 @@ cmd_update() {
     fi
     if command -v snapper >/dev/null 2>&1; then
       say "Creating a snapshot first"
-      sudo snapper -c root create -d "zere update" || warn "snapshot failed; continuing"
+      sudo snapper -c root create -d "zere upgrade" || warn "snapshot failed; continuing"
     else
       warn "snapper not found: no snapshot will be taken (see docs/ROADMAP.md for Btrfs)."
     fi
@@ -130,7 +126,6 @@ cmd_update() {
     cmd_migrate || warn "a migration failed; update finished anyway. See 'zere migrate status'."
     say "Zere updated. Run 'zere reload' or log in again."
   fi
-  if [[ $zere_only -eq 0 ]]; then cmd_upgrade; fi
   return 0
 }
 
@@ -188,7 +183,7 @@ cmd_diag() {
   hyprctl configerrors 2>/dev/null | head -n 10
 }
 
-cmd_doctor() {
+cmd_status() {
   local fails=0
   say "Binaries"
   for b in Hyprland quickshell matugen uwsm hypridle grim slurp wl-copy cliphist wpctl playerctl ghostty; do
@@ -226,7 +221,7 @@ cmd_doctor() {
   sx="${XDG_STATE_HOME:-$HOME/.local/state}/zere/session-exits.log"
   if [[ -s "$sx" ]]; then tail -n 5 "$sx"; else ok "nothing recorded yet (written by /usr/local/bin/zere-session; run: zere greeter on)"; fi
 
-  (( fails == 0 )) && ok "doctor: all good" || bad "doctor: $fails problem(s)"
+  (( fails == 0 )) && ok "status: all good" || bad "status: $fails problem(s)"
   return 0
 }
 
@@ -275,8 +270,9 @@ restart_hint() {
   fi
 }
 
-# Full system upgrade. Always -Syu (never -Sy: a stale database breaks Arch).
-cmd_upgrade() {
+# `zere update`: system and apps. Always -Syu (never -Sy: a stale database breaks Arch).
+cmd_system_update() {
+  if [[ $# -gt 0 ]]; then bad "zere update takes no options (Zere itself: zere upgrade [--check|--set-remote URL])"; exit 2; fi
   say "Full system upgrade (snapper creates pre/post snapshots through its pacman hooks)."
   [[ -r "$REPO/install/lib-omarchy.sh" ]] && . "$REPO/install/lib-omarchy.sh"
   if command -v paru >/dev/null 2>&1; then
@@ -291,21 +287,6 @@ cmd_upgrade() {
   restart_hint
   echo
   read -r -p "Done. Press Enter to close. " _ || true
-}
-
-# One line "repo=N aur=M"; 0 when a tool is missing; never an error.
-cmd_updates_count() {
-  local repo=0 aur=0
-  if command -v checkupdates >/dev/null 2>&1; then
-    repo=$(checkupdates 2>/dev/null | grep -c . || true)
-  fi
-  if command -v paru >/dev/null 2>&1; then
-    aur=$(paru -Qua 2>/dev/null | grep -c . || true)
-  elif command -v yay >/dev/null 2>&1; then
-    aur=$(yay -Qua 2>/dev/null | grep -c . || true)
-  fi
-  echo "repo=${repo:-0} aur=${aur:-0}"
-  return 0
 }
 
 cmd_sync_system() {
@@ -349,10 +330,9 @@ case "${1:-}" in
   splash) shift; cmd_splash "$@" ;;
   banner) shift; cmd_banner "$@" ;;
   autostart) shift; cmd_autostart "$@" ;;
-  upgrade) cmd_upgrade ;;
-  updates-count) cmd_updates_count ;;
-  update) shift; cmd_update "$@" ;;
-  doctor) cmd_doctor ;;
+  update) shift; cmd_system_update "$@" ;;
+  upgrade) shift; cmd_zere_upgrade "$@" ;;
+  status) cmd_status ;;
   diag) cmd_diag ;;
   style) shift; case "${1:-}" in
       paper|paperLight|glass|frostedDeep|frostedLight) exec quickshell -c zere ipc call theme style "$1" ;;

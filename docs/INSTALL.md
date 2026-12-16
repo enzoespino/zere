@@ -180,7 +180,7 @@ Terminal tools, torrents, printing and local AI.
 | splash (default, `--no-splash` skips it) | plymouth | `install/splash.sh` | Boot animation |
 | Gemini CLI (if missing) | gemini-cli, or npm `@google/gemini-cli` | `install/install.sh` | `SUPER+A` opens it |
 | `--profile laptop` | upower, power-profiles-daemon | `install/packages-laptop.txt` | Battery and power profile |
-| btrfs root (detected) | snapper, btrfs-assistant (+ snapper root config) | `install/packages-btrfs.txt` | Snapshots before `zere update` |
+| btrfs root (detected) | snapper, btrfs-assistant (+ snapper root config) | `install/packages-btrfs.txt` | Snapshots before `zere upgrade` |
 | firewall (always) | ufw (enabled: nothing in, everything out, only if not active yet) | `install/packages.txt` | Open a port with `sudo ufw allow <port>` |
 
 ## Keys for `--apps`

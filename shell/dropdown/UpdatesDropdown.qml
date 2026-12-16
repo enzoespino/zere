@@ -1,8 +1,7 @@
 // Updates dropdown: how many updates are pending (repo / AUR) and buttons to
 // update everything, the system or Zere itself in a terminal.
-//   Update all    -> `zere update`            (Zere, then the whole system)
-//   Update system -> `zere upgrade`           (pacman -Syu, AUR, flatpak, with snapshot)
-//   Update Zere   -> `zere update --system`   (pull the repo and reinstall the config only)
+//   Update system -> `zere update`    (pacman -Syu, AUR, flatpak, with snapshot)
+//   Update Zere   -> `zere upgrade`   (pull the repo, reinstall the config, migrations)
 // The terminal comes from ZERE_TERMINAL (default ghostty).
 import QtQuick
 import Quickshell
@@ -38,7 +37,7 @@ Item {
 
     Process {
         id: counter
-        command: ["sh", "-c", "zere updates-count 2>/dev/null || ~/.local/bin/zere updates-count 2>/dev/null"]
+        command: ["sh", "-c", "~/.config/hypr/scripts/zere-updates-count 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const r = text.match(/repo=(\d+)/);
@@ -80,22 +79,15 @@ Item {
 
             Chip {
                 icon: String.fromCodePoint(0xF06B0)
-                label: "Update all"
+                label: "Update system"
                 active: root.repo + root.aur > 0
                 onClicked: root.run([ShellState.zereBin, "update"])
             }
 
             Chip {
-                icon: String.fromCodePoint(0xF06B0)
-                label: "Update system"
-                active: root.repo + root.aur > 0
-                onClicked: root.run([ShellState.zereBin, "upgrade"])
-            }
-
-            Chip {
                 icon: String.fromCodePoint(0xF0493)
                 label: "Update Zere"
-                onClicked: root.run([ShellState.zereBin, "update", "--system"])
+                onClicked: root.run([ShellState.zereBin, "upgrade"])
             }
 
             Chip {

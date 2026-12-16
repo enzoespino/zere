@@ -2394,7 +2394,7 @@ FloatingWindow {
             Text {
                 width: parent.width
                 wrapMode: Text.WordWrap
-                text: "Settings:  ~/.config/zere/settings.lua\nYour overrides:  ~/.config/zere/config.lua\nState:  ~/.local/state/zere/\nErrors:  ~/.local/state/zere/errors.log\n\nRun `zere doctor` in a terminal to check versions and links."
+                text: "Settings:  ~/.config/zere/settings.lua\nYour overrides:  ~/.config/zere/config.lua\nState:  ~/.local/state/zere/\nErrors:  ~/.local/state/zere/errors.log\n\nRun `zere status` in a terminal to check versions and links."
                 font.family: Theme.fontFamily
                 font.pixelSize: Theme.fontSmall
                 color: Theme.fgVariant

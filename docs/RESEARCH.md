@@ -28,7 +28,7 @@ the notices); where the license is not confirmed below, take the idea only and w
    only for the *why*, never read another module's private state. Omarchy ships `AGENTS.md`/`CLAUDE.md` and agent skills too.
 3. **Timestamped migrations (Omarchy).** `migrations/<timestamp>.sh`, run by the updater, with "done" markers in
    `~/.local/state/…/migrations/`, each idempotent. Zere changes settings between versions (AI config removed in
-   0.26, `qt6ct` → plasma-integration in 0.25); today that is manual. `zere update` should run `zere migrate`.
+   0.26, `qt6ct` → plasma-integration in 0.25); today that is manual. `zere upgrade` should run `zere migrate`.
 4. **Theme pipeline hardening (Omarchy).** One palette, templates rendered into a staging folder, then swapped in
    (a failed render never leaves a half-themed desktop); a user template folder that wins over built-ins; user hook
    scripts `~/.config/zere/hooks/theme-set*` run after each change. Today `zere-theme` writes files in place.

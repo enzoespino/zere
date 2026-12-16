@@ -98,6 +98,6 @@ Run `zere sync-system` after updating the repo so new users get the latest versi
 ## When a session ends by itself
 
 `/usr/local/bin/zere-session` appends one line per session to `~/.local/state/zere/session-exits.log`: time, exit code of
-`uwsm start` and the newest Hyprland crash report (`~/.cache/hyprland/hyprlandCrashReport*.txt`). `zere doctor` prints the last
+`uwsm start` and the newest Hyprland crash report (`~/.cache/hyprland/hyprlandCrashReport*.txt`). `zere status` prints the last
 five. A crash report next to a return to the login screen means Hyprland crashed (on NVIDIA, check suspend/resume first);
 `exit=0` and no report means the session was closed on purpose (logout, `hyprctl dispatch exit`).

@@ -41,9 +41,9 @@ greeter/           Own login screen for greetd (optional, see docs/GREETER.md)
 config/            User configuration example
 install/           Installer and package lists
 tools/             Utilities (version recording, checks)
-bin/               `zere` CLI (update, doctor, reload, logs, monitors)
+bin/               `zere` CLI (status, update, upgrade, reload, logs, monitors; all in docs/COMMANDS.md)
 docs/              Documentation (start with REAL-PC.md; INSTALL.md shows what is installed)
-migrations/        One-off steps `zere update` runs between versions
+migrations/        One-off steps `zere upgrade` runs between versions
 branding/          Boot splash (Plymouth) and logo
 tests/             Unit tests (`make check` runs the whole quality gate)
 versions.lock      Tested versions
@@ -69,7 +69,7 @@ cd ~/zere
 ./install/install.sh                    # install (asks which optional apps you want)
 ```
 
-Profiles: `desktop`, `laptop`, `vm` (`--profile`). After installing, `zere doctor` checks the setup and `zere update` updates everything (Zere, then the system: pacman, AUR, flatpak). `zere update --system` updates only Zere itself; `zere update --check` only looks.
+Profiles: `desktop`, `laptop`, `vm` (`--profile`). After installing, `zere status` checks the setup. `zere update` updates the system and your apps (pacman, AUR, flatpak) and `zere upgrade` updates Zere itself (`--check` only looks). Every command and flag is in [docs/COMMANDS.md](docs/COMMANDS.md).
 Without the greeter (`--no-greeter`) you log in on tty1 and Hyprland starts by itself. Manual start: `uwsm start hyprland.desktop`.
 
 Main shortcuts: `SUPER+RETURN` terminal · `SUPER+SPACE` launcher · `SUPER+Q` close · `SUPER+F` window alone · `SUPER+SHIFT+F` real fullscreen · `SUPER+B` passwords · `SUPER+C` code editor · `SUPER+L` lock. Full list in `docs/SHORTCUTS.md`.

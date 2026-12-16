@@ -45,16 +45,16 @@ of the wallpaper (ImageMagick probe in `ShellState.qml`). Later: re-probe per
 monitor and follow video frames.
 
 ## After 1.0
-Done and shipped in 1.0: own greeter (greetd + Quickshell), settings app, `zere update` with a snapper
+Done and shipped in 1.0: own greeter (greetd + Quickshell), settings app, `zere upgrade` with a snapper
 snapshot and migrations, notch bar, boot splash, lock-screen user switch.
 
 Next, in rough order:
 - **Verify on real hardware** what is still only written: the laptop profile, GRUB and systemd-boot, an
   all-Intel or all-AMD machine, `zere greeter fast on` with an encrypted disk, the user switch from the
   lock screen. A feature counts as verified only when it was run there.
-- **More than one machine:** `zere doctor` on a clean install of each profile, in CI where possible.
+- **More than one machine:** `zere status` on a clean install of each profile, in CI where possible.
 - **Hyprland / Quickshell updates:** keep `versions.lock` current; test each new release in the VM
   before moving the real PC (`IgnorePkg` until then).
 - Shell-drawn blur (`BackgroundEffect.blurRegion`) if Hyprland supports `ext-background-effect-v1`.
 - Per-monitor luminance for the bar text (it uses the average now) and per-monitor video wallpapers.
-- Btrfs rollback beyond the snapper snapshot taken by `zere update`.
+- Btrfs rollback beyond the snapper snapshot taken by `zere upgrade`.

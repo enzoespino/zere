@@ -12,19 +12,17 @@ on the Linux side has a backup, and you can go back to a plain TTY login at any 
 ## Install
 ```
 tar xzf zere-vX.Y.Z.tar.gz -C /tmp && mv /tmp/zere ~/zere && cd ~/zere
-./install/omarchy-cleanup.sh              # dry run: read what it would move
-./install/omarchy-cleanup.sh --apply      # moves Omarchy configs to ~/zere-backup-<date>/
 ./install/install.sh --dry-run --profile desktop     # read it
 ./install/install.sh --profile desktop --no-splash --no-quiet-boot
 ```
 Omarchy rewrites `/etc/os-release` (`ID=omarchy`); the installer recognises CachyOS by the kernel and its packages instead.
-Do not uninstall the `omarchy-*` packages before Zere works (some own system files or the boot stub); the cleanup script never offers boot-related ones.
+Do not uninstall the `omarchy-*` packages before Zere works (some own system files or the boot stub). Move any old Omarchy configs out of the way by hand.
 
 The first real run leaves the boot splash and quiet boot OFF on purpose: they edit
 the initramfs and the kernel command line. Once the desktop works, turn them on one by one:
 `zere quiet-boot apply`, then `zere splash on` (undo: `zere quiet-boot revert`, `zere splash off`).
 
-Reboot. The Zere login screen appears (greetd). Inside the session run `zere doctor`.
+Reboot. The Zere login screen appears (greetd). Inside the session run `zere status`.
 
 ## NVIDIA + AMD
 - Zere detects the NVIDIA driver and sets the usual variables by itself.
@@ -38,7 +36,7 @@ Reboot. The Zere login screen appears (greetd). Inside the session run `zere doc
 ## If something goes wrong
 - Black screen or no login: `Ctrl+Alt+F3`, log in, then `zere greeter off` (or `sudo systemctl disable greetd`) and reboot.
   Hyprland then starts from the TTY after login.
-- Config error banner in Hyprland: `zere doctor`, and `~/.local/state/zere/errors.log`.
+- Config error banner in Hyprland: `zere status`, and `~/.local/state/zere/errors.log`.
 - Shell not drawing: `qs -c zere log`.
 - Hyprland config broken: your old one is `~/.config/hypr.bak.<date>`.
 - Omarchy files are in `~/zere-backup-<date>/`; nothing was deleted.

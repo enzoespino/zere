@@ -1,6 +1,6 @@
 // Pending-updates indicator: just an icon (same color as the rest of the bar),
 // shown only when something can be updated. The number lives in the dropdown.
-// `zere updates-count` prints `repo=N aur=M`. Checked at start and hourly.
+// scripts/zere-updates-count prints `repo=N aur=M`. Checked at start and hourly.
 // The click (opening the updates dropdown) is handled by the BarItem around it.
 import QtQuick
 import Quickshell.Io
@@ -32,7 +32,7 @@ Item {
 
     Process {
         id: counter
-        command: ["sh", "-c", "zere updates-count 2>/dev/null || ~/.local/bin/zere updates-count 2>/dev/null"]
+        command: ["sh", "-c", "~/.config/hypr/scripts/zere-updates-count 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
                 const r = text.match(/repo=(\d+)/);

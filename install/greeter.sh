@@ -174,7 +174,7 @@ case "${1:-status}" in
 uwsm start hyprland.desktop >/dev/null 2>&1
 rc=$?
 # Keep a short record of how the session ended (exit code, time, newest Hyprland crash report) so an
-# unexpected return to the login screen can be explained: see `zere doctor` / ~/.local/state/zere/session-exits.log
+# unexpected return to the login screen can be explained: see `zere status` / ~/.local/state/zere/session-exits.log
 {
   d="${XDG_STATE_HOME:-$HOME/.local/state}/zere"; mkdir -p "$d"
   c="$(ls -t "$HOME"/.cache/hyprland/hyprlandCrashReport*.txt 2>/dev/null | head -n 1)"

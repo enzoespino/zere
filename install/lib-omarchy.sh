@@ -1,4 +1,4 @@
-# Sourced by install.sh, greeter.sh, splash.sh and `zere update`.
+# Sourced by install.sh, greeter.sh, splash.sh and `zere update` / `zere upgrade`.
 # Omarchy installs a pacman hook that refuses direct `pacman -Syu` ("Woah partner...")
 # unless OMARCHY_ALLOW_DIRECT_PACMAN=1 is set. While Omarchy's hook is still on the
 # system, every `sudo pacman` / `paru` run by Zere carries that variable.

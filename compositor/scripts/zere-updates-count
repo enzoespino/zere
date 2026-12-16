@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+# Zere · pending updates for the bar's updates icon (internal helper, not a `zere` command).
+# Prints one line, "repo=N aur=M"; 0 when a tool is missing; never an error.
+repo=0 aur=0
+if command -v checkupdates >/dev/null 2>&1; then
+  repo=$(checkupdates 2>/dev/null | grep -c . || true)
+fi
+if command -v paru >/dev/null 2>&1; then
+  aur=$(paru -Qua 2>/dev/null | grep -c . || true)
+elif command -v yay >/dev/null 2>&1; then
+  aur=$(yay -Qua 2>/dev/null | grep -c . || true)
+fi
+echo "repo=${repo:-0} aur=${aur:-0}"
+exit 0
