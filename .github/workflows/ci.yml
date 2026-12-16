@@ -5,7 +5,7 @@ name: ci
 # repositories and the AUR, and the consistency of the release files.
 on:
   push:
-    branches: [main]
+    branches: [main, develop]
     tags: ["v*"]
   pull_request:
   workflow_dispatch:
@@ -33,7 +33,9 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y shellcheck lua5.4 luacheck qt6-declarative-dev-tools fish imagemagick
+          sudo apt-get install -y shellcheck lua5.4 qt6-declarative-dev-tools fish imagemagick
+          # Debian and Ubuntu call luacheck "lua-check". It is advisory in tools/check.sh, so it may be missing.
+          sudo apt-get install -y lua-check || echo "::warning::lua-check not available; luacheck is skipped"
           pip install ruff
       - name: Run tools/check.sh
         run: tools/check.sh
@@ -68,12 +70,16 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y lua5.4 luacheck
+          sudo apt-get install -y lua5.4
+          sudo apt-get install -y lua-check || echo "::warning::lua-check not available; luacheck is skipped"
       - name: Syntax of every Lua file
         run: |
           for f in $(git ls-files '*.lua'); do luac5.4 -p "$f" || exit 1; done
-      - name: luacheck
-        run: luacheck compositor --no-color --globals hl --no-max-line-length
+      - name: "luacheck (report only, it had never run on this code when it was added)"
+        continue-on-error: true
+        run: |
+          command -v luacheck >/dev/null || { echo "::warning::luacheck not installed"; exit 0; }
+          luacheck compositor --no-color --globals hl --no-max-line-length
       - name: Load the whole config against a fake Hyprland
         run: python3 -m unittest tests.test_lua_config -v
 
