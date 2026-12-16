@@ -11,7 +11,7 @@ local function try(label, fn)
   end
 end
 
-function M.setup(cfg)
+function M.setup(_cfg)
   -- Frosted glass: blur what is behind the shell's translucent layer surfaces
   -- (overlays, OSD, notifications; the bar stays unblurred). ignore_alpha keeps fully transparent
   -- areas (the click-catcher of overlays) sharp. The Settings window is a normal

@@ -67,7 +67,7 @@ make_one() {
       ffmpeg -y -loglevel error -ss 1 -i "$f" -frames:v 1 -vf "scale=480:270:force_original_aspect_ratio=increase,crop=480:270" "$tmp" 2>/dev/null \
         || ffmpeg -y -loglevel error -i "$f" -frames:v 1 -vf "scale=480:270:force_original_aspect_ratio=increase,crop=480:270" "$tmp" 2>/dev/null ;;
     *)
-      "$IM" "$f[0]" -auto-orient -thumbnail 480x270^ -gravity center -extent 480x270 -quality 82 "jpg:$tmp" 2>/dev/null ;;
+      "$IM" "${f}[0]" -auto-orient -thumbnail 480x270^ -gravity center -extent 480x270 -quality 82 "jpg:$tmp" 2>/dev/null ;;
   esac && mv -f "$tmp" "$t" && accent_of "$t" >"$out/$h.acc" || rm -f "$tmp"
 }
 export -f make_one
