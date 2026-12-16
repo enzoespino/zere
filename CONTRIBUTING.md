@@ -3,6 +3,11 @@
 Personal project (GPL-3.0), no support. These rules keep the code from tangling: they are adapted from
 [hyprmod](https://github.com/BlueManCZ/hyprmod)'s `CONTRIBUTING.md`, which is a good standard.
 
+## Target
+CachyOS only, Hyprland >= 0.55 (Lua config) and Quickshell 0.3.x. Do not assume the Hyprland Lua API: check it against
+a running instance or the docs, and say plainly what was checked ("checked by lint/tests" or "not run, needs a real
+session").
+
 ## Before every release or tarball
 ```
 tools/check.sh        # same as: make check

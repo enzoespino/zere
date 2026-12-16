@@ -71,7 +71,7 @@ the Lua API; test with `hyprctl`).
 - Some code is now orphaned (control panel without a shortcut, `ControlContent`/sections that only IPC opens).
 
 ## Suggested order
-v0.29 quality gate + AGENTS.md → v0.30 migrations + theme staging/hooks → v0.31 stats daemon + settings split →
+v0.29 quality gate → v0.30 migrations + theme staging/hooks → v0.31 stats daemon + settings split →
 v0.32 overview → later: profiles/undo, plugins with lockfile.
 
 ## Decisions (2026-11-23)
