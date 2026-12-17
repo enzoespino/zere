@@ -127,7 +127,7 @@ jobs:
     name: Package names exist (Arch repos and AUR)
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    container: archlinux:latest
+    container: archlinux/archlinux:base
     steps:
       - name: Install git and python
         run: pacman -Syu --noconfirm git python
