@@ -4,6 +4,7 @@ Zere: Hyprland (Lua) + Quickshell on CachyOS. Newest first.
 
 ## 1.0.0: first stable release
 The 0.15.1 feature set, declared stable after a last review. Changes made in the review:
+- **README redesigned**: logo header, version/CachyOS/Hyprland/Quickshell badges, features, collapsible install, what gets installed and basic commands. Screenshots go in `docs/screenshots/` (see the file names in the README gallery).
 - **Notch bar style removed for now** (the "Bar style" option in Settings and `Island.qml`). The bar is the transparent one only; a `bar_style` key left in an old `settings.json` is ignored. The idea is on the roadmap.
 - **Mouse cursor: Bibata Modern Classic** (dark), from the AUR (`bibata-cursor-theme-bin`, new `install/packages-aur-base.txt`). Set for Hyprland, Xwayland and GTK apps; `cursor_theme` and `cursor_size` in `~/.config/zere/config.lua` change it. Icons stay on Papirus (folder color follows the accent). Kora was checked and left out: it only has two fixed folder colors.
 - **Fix: the shell did not load** ("Config reload failed ... ShellState.qml: Expected token `)'"). A log message in `ShellState.qml` had double quotes inside a double-quoted string (added when the video wallpaper app was renamed). Fixed, and `tools/qml_lint.py` now flags that mistake in `console.*` and `dbg()` messages.
