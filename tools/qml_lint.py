@@ -33,7 +33,7 @@ GlobalShortcut IdleInhibitor IdleMonitor SocketServer Socket DataStream Region C
 ElapsedTimer OpacityMask MultiEffect ShaderEffect ShaderEffectSource GraphicalEffects DropShadow GaussianBlur
 LevelAdjust Colorize BrightnessContrast Blend InnerShadow RectangularGlow
 Matrix4x4 Palette TextArea Control Button Label ToolTip Popup Menu MenuItem ComboBox Switch CheckBox Slider
-IconImage SpringAnimation Singleton WlSessionLock WlSessionLockSurface PamContext FolderListModel PathAttribute
+IconImage ClippingRectangle SpringAnimation Singleton WlSessionLock WlSessionLockSurface PamContext FolderListModel PathAttribute
 PathCurve PathLine PathMove PathSvg PathPolyline PathMultiline PathAngleArc PathText
 """.split())
 

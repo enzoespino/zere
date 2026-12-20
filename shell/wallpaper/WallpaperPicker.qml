@@ -14,6 +14,7 @@ import Qt.labs.folderlistmodel
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Widgets
 import "../common"
 import "../theme"
 import "../services"
@@ -323,14 +324,12 @@ Scope {
                     z: PathView.itemZ
                     opacity: PathView.itemOpacity
 
-                    Rectangle {
+                    // The picture, cut to the rounded shape. (Rectangle { clip: true } ignores the radius,
+                    // so the corners stayed square and the image covered the border.)
+                    ClippingRectangle {
                         anchors.fill: parent
                         radius: Theme.radiusLarge
                         color: Theme.surfaceVariant
-                        clip: true
-                        // A thin frame in the picture's own accent color.
-                        border.width: card.current ? 2 : 1
-                        border.color: Qt.alpha(card.accent, card.current ? 1.0 : 0.55)
 
                         Image {
                             anchors.fill: parent
@@ -354,32 +353,41 @@ Scope {
                             font.pixelSize: Theme.fontSmall
                             color: Theme.fgVariant
                         }
+                    }
 
-                        // Applied now: a small dot in the accent color.
-                        Rectangle {
-                            visible: card.applied
-                            anchors.top: parent.top
-                            anchors.right: parent.right
-                            anchors.margins: Theme.spaceSm + 2
-                            width: 10
-                            height: 10
-                            radius: 5
-                            color: card.accent
-                        }
+                    // A thin frame in the picture's own accent color, drawn above the picture.
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: Theme.radiusLarge
+                        color: "transparent"
+                        border.width: card.current ? 2 : 1
+                        border.color: Qt.alpha(card.accent, card.current ? 1.0 : 0.55)
+                    }
 
-                        // Video / GIF marker: just the glyph.
-                        Text {
-                            visible: card.video
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.margins: Theme.spaceSm
-                            text: String.fromCodePoint(0xF040A)
-                            font.family: Theme.fontFamily
-                            font.pixelSize: 16
-                            color: "#ffffff"
-                            style: Text.Outline
-                            styleColor: Qt.alpha("#000000", 0.6)
-                        }
+                    // Applied now: a small dot in the accent color.
+                    Rectangle {
+                        visible: card.applied
+                        anchors.top: parent.top
+                        anchors.right: parent.right
+                        anchors.margins: Theme.spaceMd
+                        width: 10
+                        height: 10
+                        radius: 5
+                        color: card.accent
+                    }
+
+                    // Video / GIF marker: just the glyph.
+                    Text {
+                        visible: card.video
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.margins: Theme.spaceMd
+                        text: String.fromCodePoint(0xF040A)
+                        font.family: Theme.fontFamily
+                        font.pixelSize: 16
+                        color: "#ffffff"
+                        style: Text.Outline
+                        styleColor: Qt.alpha("#000000", 0.6)
                     }
 
                     MouseArea {
