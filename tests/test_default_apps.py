@@ -47,18 +47,23 @@ class DefaultApps(unittest.TestCase):
             self.assertIn("[dry-run]", r.stdout)
             self.assertFalse(os.path.exists(os.path.join(home, ".config", "swayimg")))
 
-    def test_associations_only_where_none_is_set(self):
-        # A fake xdg-mime: images already have a default (the user's), nothing else does.
+    def test_associations_only_where_none_is_chosen(self):
+        # The user chose a default for image/jpeg (mimeapps.list). image/png has none, but xdg-mime still
+        # answers cura.desktop for it (Cura lists the type): that must not stop swayimg from being set.
         with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as bindir:
             log = os.path.join(home, "mime.log")
             fake = os.path.join(bindir, "xdg-mime")
             with open(fake, "w") as f:
                 f.write(
                     "#!/bin/sh\n"
-                    'if [ "$1" = query ]; then case "$3" in image/png) echo gwenview.desktop;; esac; exit 0; fi\n'
+                    'if [ "$1" = query ]; then case "$3" in image/png) echo cura.desktop;; image/jpeg) echo gwenview.desktop;; esac; exit 0; fi\n'
                     'echo "$@" >> "%s"\n' % log
                 )
             os.chmod(fake, os.stat(fake).st_mode | stat.S_IEXEC)
+            cfg = os.path.join(home, ".config")
+            os.makedirs(cfg)
+            with open(os.path.join(cfg, "mimeapps.list"), "w") as f:
+                f.write("[Added Associations]\nimage/png=cura.desktop;\n\n[Default Applications]\nimage/jpeg=gwenview.desktop\n")
             apps = os.path.join(home, ".local", "share", "applications")
             os.makedirs(apps)
             for d in ("swayimg.desktop", "org.kde.haruna.desktop", "org.kde.dolphin.desktop"):
@@ -66,8 +71,8 @@ class DefaultApps(unittest.TestCase):
                     pass
             run(home, bindir)
             lines = read(log).splitlines()
-        self.assertNotIn("default swayimg.desktop image/png", lines)
-        self.assertIn("default swayimg.desktop image/jpeg", lines)
+        self.assertIn("default swayimg.desktop image/png", lines)
+        self.assertNotIn("default swayimg.desktop image/jpeg", lines)
         self.assertIn("default org.kde.haruna.desktop video/mp4", lines)
         self.assertIn("default org.kde.dolphin.desktop inode/directory", lines)
 

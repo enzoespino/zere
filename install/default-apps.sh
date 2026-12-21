@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Zere · default apps for the CURRENT user (no sudo). Idempotent, never overwrites what you set:
 #   - ~/.config/swayimg/config (key `e` sends the image to satty) when that file does not exist
-#   - file associations, only for types that have no default yet:
+#   - file associations, only for types where you have not chosen a default (an entry in mimeapps.list):
 #       images -> swayimg, video -> Haruna, folders -> Dolphin
 # Called by install.sh and by init-user.sh (so every account gets it).
 # DRY=1 only prints.
@@ -27,13 +27,21 @@ app_exists() {
   return 1
 }
 
+# Did the user (or an app's "always open with") pick a default for this type? Only an explicit entry in
+# mimeapps.list counts. `xdg-mime query default` is not used for this: with no entry it still answers with
+# whatever app happens to list the type (UltiMaker Cura claims image/png), so swayimg was never set.
+has_default() {  # type
+  local f="$CFG/mimeapps.list"
+  [[ -f "$f" ]] || return 1
+  awk -v t="$1" '/^\[/ { s = ($0 == "[Default Applications]") } s && index($0, t "=") == 1 && length($0) > length(t) + 1 { f = 1 } END { exit !f }' "$f"
+}
+
 assoc() {  # desktop-file type...
-  local desktop="$1" t cur
+  local desktop="$1" t
   shift
   app_exists "$desktop" || return 0
   for t in "$@"; do
-    cur="$(xdg-mime query default "$t" 2>/dev/null)"
-    [[ -n "$cur" ]] && continue
+    has_default "$t" && continue
     if [[ "$DRY" == 1 ]]; then echo "[dry-run] xdg-mime default $desktop $t"; else xdg-mime default "$desktop" "$t"; fi
   done
 }
