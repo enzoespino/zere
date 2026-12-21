@@ -20,7 +20,7 @@
 
 > **Personal project.** It is built for my own use across several machines. The documentation is here for anyone who wants to explore it or take inspiration, but **I offer no support**: no guarantees, and issues and requests are not handled.
 
-**Contents:** [Features](#features) · [Install](#install) · [Login](#login) · [Configuration](#configuration) · [Gallery](#gallery) · [Docs](#docs)
+[Features](#features) · [Install](#install) · [Gallery](#gallery) · [Docs](#docs)
 
 ## Features
 
@@ -83,29 +83,19 @@ The full list, with diagrams, is in [`docs/INSTALL.md`](docs/INSTALL.md).
 Every command and flag: [`docs/COMMANDS.md`](docs/COMMANDS.md). Shortcuts: [`docs/SHORTCUTS.md`](docs/SHORTCUTS.md).
 </details>
 
-## Login
+<details>
+<summary><b>Login</b></summary>
 
 Normal login is splash, greeter, password, session. Fast login (`zere greeter fast on`) starts the session at boot and uses the lock screen as the login: the lock only releases once the wallpaper is drawn, and a watchdog closes the session if the shell never locks. It is meant to be used with [disk encryption](docs/ENCRYPTION.md). More in [`docs/GREETER.md`](docs/GREETER.md).
 
-## Configuration
-
-One source of truth, `~/.config/zere/config.lua`, which returns a table with only what you want to change:
-
-```lua
-return {
-  profile = "desktop", -- "vm" | "desktop" | "laptop"
-}
-```
-
-Merge order, last one wins: `defaults` → `profiles/<profile>` → `hosts/<hostname>` → `settings.lua` (written by the settings app, `SUPER+,`) → `config.lua`. If a module fails, the rest keep loading and the error goes to `~/.local/state/zere/errors.log`.
+</details>
 
 ## Gallery
 
 | | |
 |---|---|
-| ![Launcher](docs/screenshots/launcher.png) | ![Wallpaper picker](docs/screenshots/wallpaper-picker.png) |
-| ![Settings](docs/screenshots/settings.png) | ![Lock screen](docs/screenshots/lock.png) |
-| ![Terminal](docs/screenshots/terminal.png) | |
+| ![Wallpaper picker](docs/screenshots/wallpaper-picker.png) | ![Settings](docs/screenshots/settings.png) |
+| ![Lock screen](docs/screenshots/lock.png) | ![Terminals](docs/screenshots/terminal.png) |
 
 ## Docs
 

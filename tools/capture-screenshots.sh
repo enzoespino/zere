@@ -31,27 +31,23 @@ ask() { # message
 echo "Capturing on monitor $mon into $out"
 echo "Tip: close extra windows first. Notifications you do not want to show will be captured too."
 
-ask "1/6 desktop: leave the desktop clean (wallpaper, bar, one or two windows)." && { sleep 1; snap desktop; }
+ask "1/5 desktop: leave the desktop clean (wallpaper, bar, one or two windows)." && { sleep 1; snap desktop; }
 
-if ask "2/6 launcher: it will open by itself."; then
-  "$ipc" launcher toggle; sleep 1.2; snap launcher; "$ipc" launcher toggle
-fi
-
-if ask "3/6 wallpaper picker: it will open by itself."; then
+if ask "2/5 wallpaper picker: it will open by itself."; then
   "$ipc" wallpaper toggle; sleep 1.5; snap wallpaper-picker; "$ipc" wallpaper toggle
 fi
 
-if ask "4/6 settings: open Settings with SUPER+, on the page you want to show, then come back."; then
+if ask "3/5 settings: open Settings with SUPER+, on the page you want to show, then come back."; then
   sleep 1; snap settings
 fi
 
-if ask "5/6 lock screen: it will lock for 5 seconds (type your password to return)."; then
+if ask "4/5 lock screen: it will lock for 5 seconds (type your password to return)."; then
   ( sleep 4; snap lock ) &
   "$ipc" session lock
   wait
 fi
 
-ask "6/6 terminal: open a terminal showing the Zere banner (fastfetch)." && { sleep 1; snap terminal; }
+ask "5/5 terminal: open a terminal showing the Zere banner (fastfetch)." && { sleep 1; snap terminal; }
 
 echo
 echo "Done. Check the images, then: git add docs/screenshots && git commit"

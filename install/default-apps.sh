@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Zere · default apps for the CURRENT user (no sudo). Idempotent, never overwrites what you set:
-#   - ~/.config/swayimg/config (key `e` sends the image to satty) when that file does not exist
+#   - ~/.config/swayimg/config (arrows browse the folder, key `e` sends the image to satty) when that file does not
+#     exist or is still the first version Zere wrote
 #   - file associations, only for types where you have not chosen a default (an entry in mimeapps.list):
 #       images -> swayimg, video -> Haruna, folders -> Dolphin
 # Called by install.sh and by init-user.sh (so every account gets it).
@@ -11,9 +12,23 @@ SYS="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CFG="${XDG_CONFIG_HOME:-$HOME/.config}"
 DRY="${DRY:-0}"
 
-if [[ ! -e "$CFG/swayimg/config" && -f "$SYS/config/swayimg/config" ]]; then
-  if [[ "$DRY" == 1 ]]; then echo "[dry-run] write $CFG/swayimg/config"; else
-    mkdir -p "$CFG/swayimg" && cp "$SYS/config/swayimg/config" "$CFG/swayimg/config"
+# swayimg config: written when missing, and refreshed only while it is byte for byte the first version Zere
+# wrote (so an edited file is never touched).
+SWAYIMG_SRC="$SYS/config/swayimg/config"
+SWAYIMG_DST="$CFG/swayimg/config"
+SWAYIMG_V1_SHA="6c097daaa5d29ce51292720b772fe798973b7ecb5f3228dba99ca334937b0d54"
+if [[ -f "$SWAYIMG_SRC" ]]; then
+  write_swayimg=0
+  if [[ ! -e "$SWAYIMG_DST" ]]; then
+    write_swayimg=1
+  elif [[ -f "$SWAYIMG_DST" ]] && command -v sha256sum >/dev/null 2>&1 &&
+    [[ "$(sha256sum "$SWAYIMG_DST" | cut -d' ' -f1)" == "$SWAYIMG_V1_SHA" ]]; then
+    write_swayimg=1
+  fi
+  if [[ "$write_swayimg" == 1 ]]; then
+    if [[ "$DRY" == 1 ]]; then echo "[dry-run] write $SWAYIMG_DST"; else
+      mkdir -p "$CFG/swayimg" && cp "$SWAYIMG_SRC" "$SWAYIMG_DST"
+    fi
   fi
 fi
 

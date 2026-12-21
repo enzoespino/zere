@@ -50,6 +50,7 @@ snapshot and migrations, boot splash, lock-screen user switch.
 
 Next, in rough order:
 - **Notch bar style** (dark rounded islands hanging from the top edge, an option next to the transparent bar). It existed in 0.13 and was taken out for 1.0; the code is in the history (`v0.13.0`).
+- **Quick file preview** (hold or press Space, or a shortcut, like Quick Look or Sushi). Candidates: [Kiview](https://www.linuxlinks.com/kiview-quick-file-preview) (standalone KDE previewer, in the AUR) and the experimental [Dolphin Quick Look](https://github.com/pir0c0pter0/dolphin-quicklook) patch. Neither is wired in: Kiview is activated by a shortcut or Dolphin's service menu and that is unverified on Hyprland; the Dolphin patch compiles a patched Dolphin from source.
 - **Verify on real hardware** what is still only written: the laptop profile, GRUB and systemd-boot, an
   all-Intel or all-AMD machine, `zere greeter fast on` with an encrypted disk, the user switch from the
   lock screen. A feature counts as verified only when it was run there.

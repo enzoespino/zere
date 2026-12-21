@@ -72,7 +72,7 @@ Everything you can run, with its flags. `zere help` prints a one-line summary of
 With no app flag and a terminal, a menu asks: only the essentials, everything, or blocks (several at once; the presets are `w` work PC, `l` leisure PC, `b` both). What each choice installs is in [INSTALL.md](INSTALL.md).
 
 Other scripts in `install/`:
-- `default-apps.sh`: the swayimg config (`e` opens satty) and the default programs for images, video and folders, only where none is set. `DRY=1` only prints.
+- `default-apps.sh`: the swayimg config (`Left`/`Right` browse the folder, `e` opens satty) and the default programs for images, video and folders, only where you have not chosen one (an entry in `mimeapps.list`). `DRY=1` only prints.
 - `init-user.sh`: runs by itself the first time another user logs in.
 - `local-import.sh`: applies a settings file kept outside the repo (`$ZERE_LOCAL`, `.zere-local.age` or `.zere-local`). Never prints values.
 

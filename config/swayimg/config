@@ -1,6 +1,13 @@
 # Zere · swayimg: only what differs from the defaults (everything else is swayimg's own).
-# Created by Zere once and never overwritten: edit freely.
-#   e   open the image in satty (quick annotations; satty saves or copies from there)
+# Created by Zere once; it is only replaced while it is still the untouched file Zere wrote before. Edit freely.
+#   Left / Right   previous / next image of the folder
+#   e              open the image in satty (quick annotations; satty saves or copies from there)
+# Images and GIFs only: swayimg does not play video.
+
+[list]
+all = yes
 
 [keys.viewer]
+Left = prev_file
+Right = next_file
 e = exec satty --filename "%"

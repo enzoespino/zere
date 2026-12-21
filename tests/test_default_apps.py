@@ -31,6 +31,30 @@ class DefaultApps(unittest.TestCase):
             text = read(os.path.join(home, ".config", "swayimg", "config"))
         self.assertIn("[keys.viewer]", text)
         self.assertIn('e = exec satty --filename "%"', text)
+        # Arrows browse the folder, and the folder is loaded when one image is opened.
+        self.assertIn("Left = prev_file", text)
+        self.assertIn("Right = next_file", text)
+        self.assertIn("all = yes", text)
+
+    def test_the_first_untouched_config_is_refreshed(self):
+        v1 = (
+            "# Zere · swayimg: only what differs from the defaults (everything else is swayimg's own).\n"
+            "# Created by Zere once and never overwritten: edit freely.\n"
+            '#   e   open the image in satty (quick annotations; satty saves or copies from there)\n'
+            "\n[keys.viewer]\n"
+            'e = exec satty --filename "%"\n'
+        )
+        with tempfile.TemporaryDirectory() as home:
+            d = os.path.join(home, ".config", "swayimg")
+            os.makedirs(d)
+            with open(os.path.join(d, "config"), "w") as f:
+                f.write(v1)
+            run(home)
+            self.assertIn("Right = next_file", read(os.path.join(d, "config")))
+            with open(os.path.join(d, "config"), "w") as f:
+                f.write(v1 + "# my change\n")
+            run(home)
+            self.assertTrue(read(os.path.join(d, "config")).endswith("# my change\n"))
 
     def test_existing_swayimg_config_is_left_alone(self):
         with tempfile.TemporaryDirectory() as home:
