@@ -2,7 +2,7 @@
 
 One **fixed dark gray palette** for the whole system. Only two things change:
 
-- the **accent**: the dominant color of the wallpaper (matugen), always darkened
+- the **accent**: the color the wallpaper picker shows for that picture (`bin/zere-thumbs` takes the most vivid color of it), always darkened. The picker's name and frame, the active window border, the folders and the apps all use that same hue. A gray picture gets a neutral, near-white accent and gray folders. If a picture has no thumbnail yet, matugen's source color is used instead
   (lightness 0.38, saturation 0.40-0.65), or one you pick in Settings > Colors;
 - the **style**: how the surfaces look. `zere style paper|liquid|frosted`, the
   control panel or Settings > Theme.

@@ -13,6 +13,7 @@ themes Ghostty, GTK 3/4 (Dolphin/Qt, libadwaita), the folder icons, and Vesktop 
 Vencord. Nothing outside $HOME is touched.
 """
 import glob
+import hashlib
 import json
 import math
 import os
@@ -38,6 +39,10 @@ ACCENT = {
     "dark": {"acc": (0.33, 0.075), "accHi": (0.40, 0.090), "accEdge": (0.55, 0.110), "accInk": (0.84, 0.085)},
     "light": {"acc": (0.87, 0.060), "accHi": (0.82, 0.080), "accEdge": (0.62, 0.120), "accInk": (0.36, 0.110)},
 }
+
+# A picture whose picker accent has less chroma than this is "gray": neutral accent, gray folders.
+NEUTRAL_CHROMA = 0.02
+NEUTRAL_L = {"dark": {"accEdge": 0.86, "accInk": 0.93}, "light": {"accEdge": 0.40, "accInk": 0.30}}
 
 # Materials. fill/border are (hex or gray token, alpha). blur=None means no blur (paper).
 # Blur: Hyprland's radius grows like size * 2^passes. Keep size small (6-8) with 3 passes: a big
@@ -155,6 +160,16 @@ def valid_hex(v):
     return isinstance(v, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", v) is not None
 
 
+def wallpaper_accent(path):
+    """The accent the wallpaper picker shows for this picture (bin/zere-thumbs writes it to the thumbnail
+    cache, keyed by the md5 of the path). One source for both, so the colors always agree."""
+    if not path:
+        return None
+    cache = os.environ.get("XDG_CACHE_HOME", HOME + "/.cache")
+    acc = read(os.path.join(cache, "zere", "thumbs", hashlib.md5(path.encode()).hexdigest() + ".acc")).strip()
+    return acc if valid_hex(acc) else None
+
+
 def build():
     st = load_state()
     # The shell passes what the user just chose in the environment: state.json is
@@ -175,19 +190,35 @@ def build():
     style = st.get("style") if st.get("style") in STYLES else default
     spec = STYLES[style]
     mode = spec["mode"]
-    src = st.get("accent") if valid_hex(st.get("accent")) else read(os.path.join(STATE, "source.txt")).strip()
+    manual = valid_hex(st.get("accent"))
+    # Without a manual accent the wallpaper decides: first the accent the picker shows for it, then matugen's
+    # source color (new pictures that have no thumbnail yet).
+    wp = os.environ.get("ZERE_WALLPAPER")
+    if wp is None:   # run by hand (zere theme apply): the first wallpaper saved in state.json
+        ws = st.get("wallpapers")
+        wp = next((v for v in ws.values() if isinstance(v, str) and v), "") if isinstance(ws, dict) else ""
+        wp = wp or (st.get("wallpaper") if isinstance(st.get("wallpaper"), str) else "")
+    picked = None if manual else wallpaper_accent(wp)
+    src = st.get("accent") if manual else (picked or read(os.path.join(STATE, "source.txt")).strip())
     if not valid_hex(src):
         src = FALLBACK_SOURCE
     _L, C, hue = srgb_to_oklch(src)
     # k: how colorful the wallpaper is (almost gray -> 0.4: the accent fades, no invented color).
-    k = 1.0 if valid_hex(st.get("accent")) else max(0.4, min(1.0, C / 0.13))
-    if st.get("accent_none") is True:
+    k = 1.0 if manual else max(0.4, min(1.0, C / 0.13))
+    # A gray picture (the picker shows a near-white accent): a neutral accent, light on dark styles.
+    neutral = picked is not None and C < NEUTRAL_CHROMA
+    if neutral or st.get("accent_none") is True:
         k = 0.0
     grays = dict(GRAYS[mode])
     if spec.get("white_text"):
         # frostedDeep: pure white text/icons for legibility over the blur.
         grays.update({"hi": "#ffffff", "mid": "#f2f2f2", "low": "#d6d6d6"})
     acc = accent_tokens(mode, hue, k)
+    if neutral and st.get("accent_none") is not True:
+        # Near-white (dark styles) or near-black (light styles) instead of a mid gray, so the border of the
+        # active window and the text accent match what the picker shows for a gray picture.
+        for name, L in NEUTRAL_L[mode].items():
+            acc[name] = oklch_to_hex(L, 0.0, 0.0)
     tok = {**grays, **acc}
 
     def col(name):

@@ -15,6 +15,8 @@ for var in ("XDG_STATE_HOME", "XDG_CONFIG_HOME", "XDG_DATA_HOME"):
 os.environ.pop("ZERE_STYLE", None)
 os.environ.pop("ZERE_ACCENT", None)
 os.environ.pop("ZERE_ACCENT_NONE", None)
+os.environ.pop("ZERE_WALLPAPER", None)
+os.environ["XDG_CACHE_HOME"] = os.path.join(SCRATCH, "cache")
 
 _loader = importlib.machinery.SourceFileLoader("zere_theme", os.path.join(ROOT, "bin", "zere-theme"))
 _spec = importlib.util.spec_from_loader("zere_theme", _loader)
@@ -97,6 +99,43 @@ class Materials(unittest.TestCase):
         t = self.build("glass", ZERE_ACCENT_NONE="1")
         _L, C, _h = zt.srgb_to_oklch(t["acc"])
         self.assertLess(C, 0.02)
+
+    def picture_with_accent(self, accent):
+        """A fake wallpaper whose picker accent (the .acc file of zere-thumbs) is `accent`."""
+        path = os.path.join(SCRATCH, "wall-%s.jpg" % accent.lstrip("#"))
+        import hashlib
+        d = os.path.join(os.environ["XDG_CACHE_HOME"], "zere", "thumbs")
+        os.makedirs(d, exist_ok=True)
+        with open(os.path.join(d, hashlib.md5(path.encode()).hexdigest() + ".acc"), "w") as f:
+            f.write(accent + "\n")
+        return path
+
+    def test_accent_follows_the_picker_color(self):
+        # Same hue family as what the picker shows for that picture.
+        blue = self.build("glass", ZERE_ACCENT="", ZERE_WALLPAPER=self.picture_with_accent("#3d8bff"))
+        red = self.build("glass", ZERE_ACCENT="", ZERE_WALLPAPER=self.picture_with_accent("#ff4a3d"))
+        self.assertNotEqual(blue["accEdge"], red["accEdge"])
+        _L, _C, hb = zt.srgb_to_oklch(blue["accEdge"])
+        _L, _C, hs = zt.srgb_to_oklch("#3d8bff")
+        self.assertLess(min(abs(hb - hs), 360 - abs(hb - hs)), 8)
+
+    def test_gray_picture_gets_a_white_accent_and_gray_folders(self):
+        t = self.build("glass", ZERE_ACCENT="", ZERE_WALLPAPER=self.picture_with_accent("#e6e6ea"))
+        self.assertEqual(t["k"], 0.0)
+        for name in ("accEdge", "accInk"):
+            _L, C, _h = zt.srgb_to_oklch(t[name])
+            self.assertLess(C, 0.02)
+        self.assertGreater(luminance(t["accEdge"]), 0.5)
+        light = self.build("paperLight", ZERE_ACCENT="", ZERE_WALLPAPER=self.picture_with_accent("#e6e6ea"))
+        self.assertLess(luminance(light["accEdge"]), 0.3)
+
+    def test_manual_accent_wins_over_the_picture(self):
+        t = self.build("glass", ZERE_ACCENT="#e53935", ZERE_WALLPAPER=self.picture_with_accent("#e6e6ea"))
+        self.assertGreater(t["k"], 0.0)
+
+    def test_picture_without_thumbnail_accent_falls_back(self):
+        t = self.build("glass", ZERE_ACCENT="", ZERE_WALLPAPER=os.path.join(SCRATCH, "none.jpg"))
+        self.assertIn("accEdge", t)
 
     def test_light_and_dark_modes(self):
         self.assertEqual(self.build("frostedDeep")["mode"], "dark")

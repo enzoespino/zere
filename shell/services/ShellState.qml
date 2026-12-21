@@ -305,7 +305,7 @@ Singleton {
 
     // zere-theme: gray palette + darkened accent -> shell, Hyprland borders,
     // Ghostty, GTK (Thunar), folder icons, Vesktop.
-    readonly property string applyScript: "export ZERE_STYLE='" + style + "' ZERE_ACCENT='" + accent + "' ZERE_ACCENT_NONE=" + (accentNone ? "1" : "0") + " ZERE_BLUR_SIZE=" + blurSize + " ZERE_GLASS_ALPHA=" + glassAlpha + "; " + "PATH=\"$HOME/.local/bin:$PATH\"; if command -v zere-theme >/dev/null 2>&1; then exec zere-theme apply; fi; d=$(dirname \"$(readlink -f \"$HOME/.local/bin/zere\")\"); exec \"$d/zere-theme\" apply"
+    readonly property string applyScript: "export ZERE_STYLE='" + style + "' ZERE_ACCENT='" + accent + "' ZERE_ACCENT_NONE=" + (accentNone ? "1" : "0") + " ZERE_BLUR_SIZE=" + blurSize + " ZERE_GLASS_ALPHA=" + glassAlpha + " ZERE_WALLPAPER='" + refWallpaper.replace(/'/g, "'\\''") + "'; " + "PATH=\"$HOME/.local/bin:$PATH\"; if command -v zere-theme >/dev/null 2>&1; then exec zere-theme apply; fi; d=$(dirname \"$(readlink -f \"$HOME/.local/bin/zere\")\"); exec \"$d/zere-theme\" apply"
 
     Process {
         id: applier
